@@ -1,0 +1,1422 @@
+{
+  "format": "wcs-test-vectors/1.0",
+  "suite": "selection",
+  "vectors": [
+    {
+      "id": "selection-001",
+      "title": "Semantic Selection selects article and document-title; comments is not-evaluated",
+      "spec": [
+        "9.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article",
+            "document-title"
+          ],
+          "overlap_policy": "per-scope"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "scope_results": [
+          {
+            "scope_id": "article",
+            "status": "matched",
+            "matched_node_count": 1
+          },
+          {
+            "scope_id": "article-title",
+            "status": "matched",
+            "matched_node_count": 1
+          },
+          {
+            "scope_id": "comments",
+            "status": "not-evaluated",
+            "matched_node_count": 0
+          }
+        ],
+        "processing_scopes": [
+          "article",
+          "article-title"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-002",
+      "title": "Scope ID Selection matches exactly",
+      "spec": [
+        "9.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {
+          "scope_ids": [
+            "org.example.test#article"
+          ]
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "scope_results": [
+          {
+            "scope_id": "article",
+            "status": "matched",
+            "matched_node_count": 1
+          },
+          {
+            "scope_id": "article-title",
+            "status": "not-evaluated",
+            "matched_node_count": 0
+          },
+          {
+            "scope_id": "comments",
+            "status": "not-evaluated",
+            "matched_node_count": 0
+          }
+        ],
+        "processing_scopes": [
+          "article"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-003",
+      "title": "exclude takes precedence over include",
+      "spec": [
+        "9.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article",
+            "document-title",
+            "comments"
+          ],
+          "exclude": {
+            "semantic": [
+              "comments"
+            ]
+          }
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "scope_results": [
+          {
+            "scope_id": "article",
+            "status": "matched",
+            "matched_node_count": 1
+          },
+          {
+            "scope_id": "article-title",
+            "status": "matched",
+            "matched_node_count": 1
+          },
+          {
+            "scope_id": "comments",
+            "status": "not-evaluated",
+            "matched_node_count": 0
+          }
+        ],
+        "processing_scopes": [
+          "article",
+          "article-title"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-004",
+      "title": "overlap_policy: per-scope",
+      "spec": [
+        "9.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article",
+            "document-title"
+          ],
+          "overlap_policy": "per-scope"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "processing_scopes": [
+          "article",
+          "article-title"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-005",
+      "title": "overlap_policy: outermost",
+      "spec": [
+        "9.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article",
+            "document-title"
+          ],
+          "overlap_policy": "outermost"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "processing_scopes": [
+          "article"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-006",
+      "title": "overlap_policy: innermost",
+      "spec": [
+        "9.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article",
+            "document-title"
+          ],
+          "overlap_policy": "innermost"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "processing_scopes": [
+          "article-title"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-007",
+      "title": "overlap_policy: priority follows selection order",
+      "spec": [
+        "9.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article",
+            "document-title"
+          ],
+          "overlap_policy": "priority"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "processing_scopes": [
+          "article"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-008",
+      "title": "exclude applies before overlap handling",
+      "spec": [
+        "9.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article",
+            "document-title"
+          ],
+          "exclude": {
+            "scope_ids": [
+              "org.example.test#article-title"
+            ]
+          },
+          "overlap_policy": "per-scope"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "processing_scopes": [
+          "article"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-009",
+      "title": "No selection criteria reports selection-invalid",
+      "spec": [
+        "9.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1><p>Body</p></article></body></html>"
+        },
+        "selection": {},
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ag",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article",
+                              "id": "al"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "tg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "article h1",
+                              "id": "tl"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "article",
+                      "required": true
+                    },
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "selection-invalid"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-010",
+      "title": "Invalid overlap_policy reports selection-invalid",
+      "spec": [
+        "9.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article><h1>Title</h1></article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article"
+          ],
+          "overlap_policy": "bogus"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "article",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "id": "l",
+                              "type": "css",
+                              "value": "article"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "article-title",
+                      "semantics": [
+                        "document-title"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "id": "l",
+                              "type": "css",
+                              "value": "article h1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "selection-invalid"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "selection-011",
+      "title": "Under per-scope, identical nodes belong only to the first Scope",
+      "spec": [
+        "9.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article>Body</article></body></html>"
+        },
+        "selection": {
+          "semantic": [
+            "article",
+            "main-content"
+          ],
+          "overlap_policy": "per-scope"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "a",
+                      "semantics": [
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "id": "l",
+                              "type": "css",
+                              "value": "article"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "b",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "id": "l",
+                              "type": "css",
+                              "value": "article"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "scope_results": [
+          {
+            "scope_id": "a",
+            "status": "matched",
+            "matched_node_count": 1
+          },
+          {
+            "scope_id": "b",
+            "status": "matched",
+            "matched_node_count": 1
+          }
+        ],
+        "processing_scopes": [
+          "a"
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    }
+  ]
+}

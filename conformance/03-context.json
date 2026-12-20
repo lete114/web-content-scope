@@ -1,0 +1,1101 @@
+{
+  "format": "wcs-test-vectors/1.0",
+  "suite": "context",
+  "vectors": [
+    {
+      "id": "context-001",
+      "title": "document Context only",
+      "spec": [
+        "6.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "matched",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-002",
+      "title": "shadow entry matches host; Scope matches inside Shadow Root",
+      "spec": [
+        "6.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><comment-list data-wcs-test-id=\"comments-host\"></comment-list></body></html>",
+          "shadowRoots": {
+            "comments-host": "<div class=\"comment-body\">Hi</div>"
+          }
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "comments-shadow",
+                      "type": "shadow",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "comment-list",
+                            "id": "host-css"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "comments-shadow",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment-body",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "comments",
+            "status": "matched",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-003",
+      "title": "Entry Locator fallback: first fails, second matches",
+      "spec": [
+        "6.2",
+        "7.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><comment-list data-wcs-test-id=\"comments-host\"></comment-list></body></html>",
+          "shadowRoots": {
+            "comments-host": "<div class=\"comment-body\">Hi</div>"
+          }
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "comments-shadow",
+                      "type": "shadow",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": ".missing",
+                            "id": "host-a"
+                          },
+                          {
+                            "type": "css",
+                            "value": "comment-list",
+                            "id": "host-b"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "comments-shadow",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment-body",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "comments",
+            "status": "matched",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-004",
+      "title": "Entry finds no host; Context not-found propagates to Scope",
+      "spec": [
+        "6.2",
+        "8.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><div>no comments</div></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "comments-shadow",
+                      "type": "shadow",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "comment-list",
+                            "id": "host-css"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "comments-shadow",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment-body",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "comments",
+            "status": "not-found",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [
+            "context-not-found"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-005",
+      "title": "Closed Shadow Root is inaccessible; Scope unavailable",
+      "spec": [
+        "6.2",
+        "8.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><comment-list data-wcs-test-id=\"comments-host\"></comment-list></body></html>",
+          "shadowRoots": {
+            "comments-host": {
+              "html": "<div class=\"comment-body\">Hi</div>",
+              "closed": true
+            }
+          }
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "comments-shadow",
+                      "type": "shadow",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "comment-list",
+                            "id": "host-css"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "comments-shadow",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment-body",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "comments",
+            "status": "unavailable",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [
+            "context-unavailable"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-006",
+      "title": "Entry matches multiple hosts; Context has multiple roots",
+      "spec": [
+        "6.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><comment-list data-wcs-test-id=\"h1\"></comment-list><comment-list data-wcs-test-id=\"h2\"></comment-list></body></html>",
+          "shadowRoots": {
+            "h1": "<div class=\"comment-body\">Hi</div>",
+            "h2": "<div class=\"comment-body\">Hi</div>"
+          }
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "comments-shadow",
+                      "type": "shadow",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "comment-list",
+                            "id": "host-css"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "comments-shadow",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment-body",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "comments",
+            "status": "matched",
+            "matched_node_count": 2
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-007",
+      "title": "frame entry matches iframe; Scope matches inside nested document",
+      "spec": [
+        "6.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><iframe id=\"content\" data-wcs-test-id=\"content-frame\"></iframe></body></html>",
+          "frames": {
+            "content-frame": {
+              "url": "https://embed.example.org/doc",
+              "document": "<!doctype html><html><body><main class=\"frame-body\">Frame</main></body></html>",
+              "accessible": true
+            }
+          }
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "embedded",
+                      "type": "frame",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "iframe#content",
+                            "id": "frame-entry"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "frame-main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "fg",
+                          "context": "embedded",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".frame-body",
+                              "id": "fl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "frame-main",
+            "status": "matched",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-008",
+      "title": "Cross-origin frame is inaccessible; Scope unavailable",
+      "spec": [
+        "6.2",
+        "8.1"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><iframe id=\"content\" data-wcs-test-id=\"content-frame\"></iframe></body></html>",
+          "frames": {
+            "content-frame": {
+              "url": "https://embed.example.org/doc",
+              "document": "<!doctype html><html><body><main class=\"frame-body\">Frame</main></body></html>",
+              "accessible": false
+            }
+          }
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "embedded",
+                      "type": "frame",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "iframe#content",
+                            "id": "frame-entry"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "frame-main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "fg",
+                          "context": "embedded",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".frame-body",
+                              "id": "fl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "frame-main",
+            "status": "unavailable",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [
+            "context-unavailable"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-009",
+      "title": "Shadow host exists but boundary not ready; pending propagates upward",
+      "spec": [
+        "6.2",
+        "8.4"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><comment-list data-wcs-test-id=\"comments-host\"></comment-list></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "comments-shadow",
+                      "type": "shadow",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "comment-list",
+                            "id": "host-css"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "comments",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "cg",
+                          "context": "comments-shadow",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment-body",
+                              "id": "cl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "pending",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "comments",
+            "status": "pending",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "context-010",
+      "title": "Nested Contexts: shadow inside frame",
+      "spec": [
+        "6.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><iframe id=\"content\" data-wcs-test-id=\"content-frame\"></iframe></body></html>",
+          "frames": {
+            "content-frame": {
+              "url": "https://embed.example.org/doc",
+              "document": "<!doctype html><html><body><comment-list data-wcs-test-id=\"inner-host\"></comment-list></body></html>",
+              "accessible": true,
+              "shadowRoots": {
+                "inner-host": "<div class=\"comment-body\">Hi</div>"
+              }
+            }
+          }
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "embedded",
+                      "type": "frame",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "iframe#content",
+                            "id": "frame-entry"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "id": "nested-shadow",
+                      "type": "shadow",
+                      "parent": "embedded",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "comment-list",
+                            "id": "inner-entry"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "nested",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "ng",
+                          "context": "nested-shadow",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".comment-body",
+                              "id": "nl"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "nested",
+            "status": "matched",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    }
+  ]
+}

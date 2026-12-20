@@ -1,0 +1,1442 @@
+{
+  "format": "wcs-test-vectors/1.0",
+  "suite": "validation",
+  "vectors": [
+    {
+      "id": "validation-001",
+      "title": "Minimal valid document passes validation",
+      "spec": [
+        "3.1",
+        "3.2",
+        "3.3"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        },
+        "rule_list_valid": true
+      }
+    },
+    {
+      "id": "validation-002",
+      "title": "Missing format field",
+      "spec": [
+        "3.1"
+      ],
+      "input": {
+        "rule_list": {
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-003",
+      "title": "Duplicate Scope ID",
+      "spec": [
+        "3.8"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "duplicate-id"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-004",
+      "title": "Scope parent dangling reference",
+      "spec": [
+        "3.5",
+        "3.8"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "missing"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "unresolved-reference"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-005",
+      "title": "Cycle in Context Tree",
+      "spec": [
+        "6.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "c1",
+                      "type": "shadow",
+                      "parent": "c2",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "x",
+                            "id": "l1"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "id": "c2",
+                      "type": "shadow",
+                      "parent": "c1",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "y",
+                            "id": "l2"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "cycle-detected"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-006",
+      "title": "Context Tree missing document root",
+      "spec": [
+        "6.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "shadow-root",
+                      "type": "shadow",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "shadow-root",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-007",
+      "title": "Two document root Contexts",
+      "spec": [
+        "6.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc1",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "doc2",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-008",
+      "title": "Semantic name is not valid kebab-case",
+      "spec": [
+        "4.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "Article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-semantic"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-009",
+      "title": "Extension semantic missing valid reverse-domain namespace",
+      "spec": [
+        "4.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "github:diff"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-semantic"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-010",
+      "title": "cardinality min greater than max",
+      "spec": [
+        "7.4"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ],
+                          "cardinality": {
+                            "min": 2,
+                            "max": 1
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-cardinality"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-011",
+      "title": "Invalid URLPattern base_url",
+      "spec": [
+        "5.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "pathname": "/x",
+                          "base_url": "not a url"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-url-pattern"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-012",
+      "title": "Unknown format major version",
+      "spec": [
+        "14"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/2.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "unsupported-version"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-013",
+      "title": "Cycle in Scope Tree",
+      "spec": [
+        "3.5",
+        "3.8"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "a",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "b"
+                    },
+                    {
+                      "id": "b",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ],
+                      "parent": "a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "cycle-detected"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-014",
+      "title": "Root Context must not contain entry",
+      "spec": [
+        "6.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null,
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "main",
+                            "id": "l"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-015",
+      "title": "Non-root Context type cannot be document",
+      "spec": [
+        "6.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "child",
+                      "type": "document",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": [
+                          {
+                            "type": "css",
+                            "value": "main",
+                            "id": "l"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    },
+    {
+      "id": "validation-017",
+      "title": "Extension Locator type is valid at document level",
+      "spec": [
+        "7.1",
+        "12"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "com.acme:visual",
+                              "value": {
+                                "x": 1
+                              },
+                              "id": "l"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        },
+        "rule_list_valid": true
+      }
+    },
+    {
+      "id": "validation-018",
+      "title": "Duplicate semantic names are ignored and the document stays valid",
+      "spec": [
+        "4.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "article",
+                        "article"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "id": "l",
+                              "type": "css",
+                              "value": "main"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        },
+        "rule_list_valid": true
+      }
+    },
+    {
+      "id": "validation-020",
+      "title": "Unknown bare Locator type (not a namespaced extension)",
+      "spec": [
+        "7.1",
+        "12"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "id": "l",
+                              "type": "foo",
+                              "value": "main"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        },
+        "rule_list_valid": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,990 @@
+{
+  "format": "wcs-test-vectors/1.0",
+  "suite": "status",
+  "vectors": [
+    {
+      "id": "status-001",
+      "title": "All required Groups succeed -> Scope matched / Page Rule matched",
+      "spec": [
+        "8.1",
+        "8.2",
+        "8.3"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".content",
+                              "id": "l"
+                            }
+                          ],
+                          "required": true
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "matched",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-002",
+      "title": "Required Group not found -> Scope not-found, Page Rule invalid",
+      "spec": [
+        "8.2",
+        "8.3"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".missing",
+                              "id": "l"
+                            }
+                          ],
+                          "required": true
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "invalid",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "not-found",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-003",
+      "title": "Optional Group fails -> Scope partial, Page Rule partial",
+      "spec": [
+        "8.2",
+        "8.3"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "required-g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".content",
+                              "id": "l1"
+                            }
+                          ],
+                          "required": true
+                        },
+                        {
+                          "id": "optional-g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".missing",
+                              "id": "l2"
+                            }
+                          ],
+                          "required": false
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "partial",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "partial",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-004",
+      "title": "Some required Groups succeed and some are missing -> Scope invalid",
+      "spec": [
+        "8.2",
+        "8.3"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g1",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".content",
+                              "id": "l1"
+                            }
+                          ],
+                          "required": true
+                        },
+                        {
+                          "id": "g2",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".missing",
+                              "id": "l2"
+                            }
+                          ],
+                          "required": true
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "invalid",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "invalid",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-005",
+      "title": "Required Scope not found -> Page Rule invalid",
+      "spec": [
+        "8.3"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".missing",
+                              "id": "l"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "invalid",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "not-found",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-006",
+      "title": "Optional Scope failure does not affect Page Rule status",
+      "spec": [
+        "8.3"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".content",
+                              "id": "l1"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": true
+                    },
+                    {
+                      "id": "extra",
+                      "semantics": [
+                        "comments"
+                      ],
+                      "groups": [
+                        {
+                          "id": "eg",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".missing",
+                              "id": "l2"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "matched",
+            "matched_node_count": 1
+          },
+          {
+            "scope_id": "extra",
+            "status": "not-found",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-007",
+      "title": "No required Scopes: URL match yields Page Rule matched",
+      "spec": [
+        "8.3"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".content",
+                              "id": "l"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "matched",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-008",
+      "title": "No required Scopes and optional Scope fails: Page Rule still matched",
+      "spec": [
+        "8.3"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".missing",
+                              "id": "l"
+                            }
+                          ]
+                        }
+                      ],
+                      "required": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "not-found",
+            "matched_node_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-009",
+      "title": "Scope with only optional Groups and some failures -> partial",
+      "spec": [
+        "8.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g1",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".content",
+                              "id": "l1"
+                            }
+                          ],
+                          "required": false
+                        },
+                        {
+                          "id": "g2",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".missing",
+                              "id": "l2"
+                            }
+                          ],
+                          "required": false
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "partial",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "partial",
+            "matched_node_count": 1
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "status-010",
+      "title": "Scope with only optional Groups and all succeed -> matched",
+      "spec": [
+        "8.2"
+      ],
+      "input": {
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main class=\"content\"><h1>Title</h1></main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g1",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": ".content",
+                              "id": "l1"
+                            }
+                          ],
+                          "required": false
+                        },
+                        {
+                          "id": "g2",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "h1",
+                              "id": "l2"
+                            }
+                          ],
+                          "required": false
+                        }
+                      ],
+                      "required": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "scope_results": [
+          {
+            "scope_id": "main",
+            "status": "matched",
+            "matched_node_count": 2
+          }
+        ],
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    }
+  ]
+}
