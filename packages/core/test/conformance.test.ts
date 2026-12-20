@@ -5,11 +5,13 @@ import contextSuite from '../../../conformance/03-context.json'
 import locatorsSuite from '../../../conformance/04-locators.json'
 import statusSuite from '../../../conformance/05-status.json'
 import selectionSuite from '../../../conformance/06-selection.json'
+import updateSuite from '../../../conformance/07-update-metadata.json'
 import { describe, expect, it } from 'vitest'
 import {
   evaluatePage,
   serializeEvaluationResult,
   validateRuleList,
+  validateUpdateMetadata,
 } from '../src/index'
 
 interface PageFixture {
@@ -21,12 +23,14 @@ interface PageFixture {
 
 interface VectorInput {
   rule_list?: RuleList
+  update_metadata?: unknown
   page?: PageFixture
   selection?: ScopeSelection
 }
 
 interface VectorExpect {
   rule_list_valid?: boolean
+  update_metadata_valid?: boolean
   page_rule_results?: Array<{ page_rule_id: string, status: string, selected: boolean }>
   scope_results?: Array<{ scope_id: string, status: string, matched_node_count: number, winning_locator_ids?: string[] }>
   processing_scopes?: string[]
@@ -53,6 +57,7 @@ const suites = [
   locatorsSuite,
   statusSuite,
   selectionSuite,
+  updateSuite,
 ] as unknown as Suite[]
 
 function attachShadowFixtures(document: Document, shadowRoots: PageFixture['shadowRoots'], shadowInfo: Map<Element, { closed: boolean, root: ShadowRoot | null }>): void {
@@ -165,6 +170,9 @@ function compareResult(vector: Vector, result: Record<string, any>): string[] {
   if ('rule_list_valid' in expect && result.rule_list_valid !== expect.rule_list_valid) {
     errors.push(`rule_list_valid: expected ${expect.rule_list_valid}, got ${result.rule_list_valid}`)
   }
+  if ('update_metadata_valid' in expect && result.update_metadata_valid !== expect.update_metadata_valid) {
+    errors.push(`update_metadata_valid: expected ${expect.update_metadata_valid}, got ${result.update_metadata_valid}`)
+  }
 
   if (Array.isArray(expect.page_rule_results)) {
     const actual = result.page_rule_results ?? []
@@ -230,6 +238,10 @@ async function runVector(vector: Vector): Promise<Record<string, any>> {
   if (input.rule_list) {
     const res = validateRuleList(input.rule_list)
     return { rule_list_valid: res.valid, diagnostics: res.diagnostics }
+  }
+  if ('update_metadata' in input) {
+    const res = validateUpdateMetadata(input.update_metadata)
+    return { update_metadata_valid: res.valid, diagnostics: res.diagnostics }
   }
   return { diagnostics: [{ code: 'invalid-vector', severity: 'error' }] }
 }

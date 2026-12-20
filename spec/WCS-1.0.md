@@ -327,16 +327,18 @@ Extension types MUST use a namespace prefix (e.g. `acme:canvas`). Each Page Rule
 |---|---|---|---|
 | `mode` | `"exact"` \| `"contains"` | `"exact"` | Exact or substring match |
 | `caseSensitive` | boolean | `true` | Whether matching is case-sensitive |
-| `prefix` / `suffix` | string | none | Text immediately before/after the match (within the same parent) |
+| `prefix` / `suffix` | string | none | Text immediately before/after the match within the parent element's normalized text |
 
 - Normalized text: collapse whitespace and trim the element's `textContent`; independent of visibility or layout.
+- `prefix` / `suffix` are evaluated for each match occurrence within the parent element's normalized text; when the matched element has no parent element, the Context root's normalized text is used.
 - If descendants of an element also match, keep only the deepest matching elements; results are deduplicated in document order.
 
 #### `role`
 
 - `value`: ARIA role string.
 - `options`: `name` (accessible name), `nameMatch` (`"exact"` \| `"contains"`, default `"exact"`).
-- Matches the computed WAI-ARIA role and AccName accessible name; if it cannot be computed, report `unsupported`, not `not-found`.
+- Matches the computed WAI-ARIA role and accessible name. Accessible name computation uses `aria-labelledby`, `aria-label`, native naming (`<label>`, `alt`, button/input value), visible text content, then the `title` attribute; elements with `hidden` or `aria-hidden="true"` are excluded from name-from-content.
+- If the environment cannot compute the accessible name, report `unsupported`, not `not-found`.
 
 #### `attribute`
 
@@ -479,9 +481,17 @@ Diagnostic
 
 ### 8.6 Core Diagnostic Codes
 
-`invalid-rule-list`, `duplicate-id`, `unresolved-reference`, `cycle-detected`, `unsupported-version`, `invalid-semantic`, `invalid-cardinality`, `invalid-url-pattern`, `unsupported-locator`, `unsupported-context`, `unsupported-extension`, `rule-conflict`, `rule-superseded`, `cardinality-exceeded`, `cardinality-insufficient`, `ambiguous-match`, `context-unavailable`, `context-not-found`, `resource-limit-exceeded`, `selection-invalid`, `invalid-update-metadata`, `integrity-mismatch`, `subscription-conflict`.
+**Core validation / evaluation diagnostics** (emitted by `validateRuleList()`, `evaluatePage()`, and pure metadata validators):
 
-Extension diagnostic codes MUST use a namespace prefix.
+`invalid-rule-list`, `duplicate-id`, `unresolved-reference`, `cycle-detected`, `unsupported-version`, `invalid-semantic`, `invalid-cardinality`, `invalid-url-pattern`, `unsupported-locator`, `unsupported-context`, `rule-conflict`, `rule-superseded`, `cardinality-exceeded`, `cardinality-insufficient`, `ambiguous-match`, `context-unavailable`, `context-not-found`, `selection-invalid`, `invalid-update-metadata`.
+
+**Consumer / distribution diagnostics** (emitted by consumers outside the pure evaluation library):
+
+- `resource-limit-exceeded` — a consumer-enforced resource limit is exceeded (section 11);
+- `integrity-mismatch` — fetched bytes do not match the locked or advertised digest (section 10);
+- `subscription-conflict` — multiple subscription sources disagree on the same `meta.id` (section 10).
+
+Unsupported extension Locator / Context types report `unsupported-locator` / `unsupported-context`. Extension diagnostic codes MUST use a namespace prefix.
 
 ---
 

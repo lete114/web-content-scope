@@ -14,9 +14,11 @@ interface Vector {
   id: string
   input?: {
     rule_list?: unknown
+    update_metadata?: unknown
   }
   expect?: {
     rule_list_valid?: boolean
+    update_metadata_valid?: boolean
   }
 }
 
@@ -43,6 +45,7 @@ const validateUpdate = ajv.compile(readJson(path.join(schemaDir, 'wcs-update.sch
 
 const errors: string[] = []
 let checkedRuleLists = 0
+let checkedUpdateMetadata = 0
 
 const conformanceFiles = fs.readdirSync(conformanceDir)
   .filter(file => /^\d{2}-.*\.json$/.test(file))
@@ -52,6 +55,13 @@ for (const file of conformanceFiles) {
   const suite = readJson(path.join(conformanceDir, file)) as Suite
   for (const vector of suite.vectors) {
     const ruleList = vector.input?.rule_list
+    const updateMetadata = vector.input?.update_metadata
+    if (updateMetadata !== undefined && vector.expect?.update_metadata_valid !== false) {
+      checkedUpdateMetadata++
+      if (!validateUpdate(updateMetadata)) {
+        errors.push(`${file}#${vector.id}: ${formatErrors(validateUpdate.errors)}`)
+      }
+    }
     if (ruleList === undefined || vector.expect?.rule_list_valid === false) {
       continue
     }
@@ -131,4 +141,4 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-console.log(`Schema validation passed: ${checkedRuleLists} conformance Rule Lists, specification example, result sample, update sample.`)
+console.log(`Schema validation passed: ${checkedRuleLists} conformance Rule Lists, ${checkedUpdateMetadata} update metadata vectors, specification example, result sample, update sample.`)

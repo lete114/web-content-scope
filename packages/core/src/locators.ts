@@ -67,6 +67,29 @@ export function normalizeText(text: string | null | undefined): string {
   return (text ?? '').replace(/\s+/g, ' ').trim()
 }
 
+function inputRole(input: HTMLInputElement): string | null {
+  const type = (input.type || 'text').toLowerCase()
+  if (type === 'hidden') {
+    return null
+  }
+  if (type === 'checkbox') {
+    return 'checkbox'
+  }
+  if (type === 'radio') {
+    return 'radio'
+  }
+  if (type === 'range') {
+    return 'slider'
+  }
+  if (type === 'number') {
+    return 'spinbutton'
+  }
+  if (type === 'button' || type === 'submit' || type === 'reset' || type === 'image') {
+    return 'button'
+  }
+  return 'textbox'
+}
+
 function implicitRole(el: Element): string | null {
   const tag = el.tagName.toLowerCase()
   if (/^h[1-6]$/.test(tag)) {
@@ -75,12 +98,143 @@ function implicitRole(el: Element): string | null {
   if (tag === 'a' && el.hasAttribute('href')) {
     return 'link'
   }
+  if (tag === 'input') {
+    return inputRole(el as HTMLInputElement)
+  }
+  if (tag === 'textarea') {
+    return 'textbox'
+  }
+  if (tag === 'select') {
+    const select = el as HTMLSelectElement
+    return select.multiple || select.size > 1 ? 'listbox' : 'combobox'
+  }
   return IMPLICIT_ROLES[tag] ?? null
 }
 
-function accessibleName(el: Element): string {
-  const label = el.getAttribute('aria-label')
-  return normalizeText(label ?? el.textContent)
+function isHiddenFromName(el: Element): boolean {
+  return el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true'
+}
+
+function textFromContents(el: Element): string {
+  if (isHiddenFromName(el)) {
+    return ''
+  }
+  const parts: string[] = []
+  const visit = (node: Node): void => {
+    if (node.nodeType === 3) {
+      parts.push(node.nodeValue ?? '')
+      return
+    }
+    if (node.nodeType !== 1) {
+      return
+    }
+    const element = node as Element
+    if (isHiddenFromName(element)) {
+      return
+    }
+    for (const child of Array.from(element.childNodes)) {
+      visit(child)
+    }
+  }
+  for (const child of Array.from(el.childNodes)) {
+    visit(child)
+  }
+  return normalizeText(parts.join(''))
+}
+
+function labelText(el: Element): string | null {
+  const labels = (el as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).labels
+  if (!labels || labels.length === 0) {
+    return null
+  }
+  const text = Array.from(labels)
+    .map(label => textFromContents(label))
+    .filter(Boolean)
+    .join(' ')
+  return text.length > 0 ? normalizeText(text) : null
+}
+
+function labelledByText(el: Element, visited: Set<Element>): string | null {
+  const ids = el.getAttribute('aria-labelledby')
+  if (!ids || ids.trim().length === 0) {
+    return null
+  }
+  const root = el.getRootNode() as Document | ShadowRoot
+  const parts: string[] = []
+  for (const id of ids.trim().split(/\s+/)) {
+    const target = root.getElementById?.(id) ?? null
+    if (!target || visited.has(target)) {
+      continue
+    }
+    const name = accessibleName(target, visited)
+    if (name) {
+      parts.push(name)
+    }
+  }
+  return parts.length > 0 ? normalizeText(parts.join(' ')) : null
+}
+
+function nativeName(el: Element): string | null {
+  const tag = el.tagName.toLowerCase()
+  if (tag === 'img' || tag === 'area') {
+    const alt = el.getAttribute('alt')
+    if (alt != null) {
+      return normalizeText(alt)
+    }
+  }
+  if (tag === 'input') {
+    const input = el as HTMLInputElement
+    const type = (input.type || 'text').toLowerCase()
+    if (type === 'button' || type === 'submit' || type === 'reset') {
+      const value = input.getAttribute('value')
+      if (value != null) {
+        return normalizeText(value)
+      }
+    }
+  }
+  if (tag === 'fieldset') {
+    const legend = Array.from(el.children).find(child => child.tagName.toLowerCase() === 'legend')
+    if (legend) {
+      const text = textFromContents(legend)
+      if (text) {
+        return text
+      }
+    }
+  }
+  return labelText(el)
+}
+
+function accessibleName(el: Element, visited = new Set<Element>()): string {
+  if (visited.has(el)) {
+    return ''
+  }
+  visited.add(el)
+  try {
+    const labelledBy = labelledByText(el, visited)
+    if (labelledBy) {
+      return labelledBy
+    }
+    const ariaLabel = el.getAttribute('aria-label')
+    if (ariaLabel != null) {
+      const normalized = normalizeText(ariaLabel)
+      if (normalized) {
+        return normalized
+      }
+    }
+    const native = nativeName(el)
+    if (native) {
+      return native
+    }
+    const content = textFromContents(el)
+    if (content) {
+      return content
+    }
+    const title = el.getAttribute('title')
+    return title != null ? normalizeText(title) : ''
+  }
+  finally {
+    visited.delete(el)
+  }
 }
 
 function elementList(rootNode: Document | ShadowRoot, cache?: LocatorCache): Element[] {
@@ -195,21 +349,29 @@ function findOccurrences(haystack: string, needle: string): number[] {
   return occurrences
 }
 
-function hasOccurrenceInRange(occurrences: number[], needleLength: number, start: number, end: number): boolean {
+function occurrencesInRange(occurrences: number[], needleLength: number, start: number, end: number): number[] {
   let low = 0
   let high = occurrences.length - 1
-  let foundIndex = -1
+  let first = occurrences.length
   while (low <= high) {
     const mid = (low + high) >> 1
     if (occurrences[mid]! >= start) {
-      foundIndex = mid
+      first = mid
       high = mid - 1
     }
     else {
       low = mid + 1
     }
   }
-  return foundIndex !== -1 && occurrences[foundIndex]! + needleLength <= end
+  const found: number[] = []
+  for (let i = first; i < occurrences.length; i++) {
+    const position = occurrences[i]!
+    if (position + needleLength > end) {
+      break
+    }
+    found.push(position)
+  }
+  return found
 }
 
 function trimRange(haystack: string, start: number, end: number): [number, number] {
@@ -224,21 +386,24 @@ function trimRange(haystack: string, start: number, end: number): [number, numbe
   return [trimmedStart, trimmedEnd]
 }
 
-function matchesAffixes(hay: string, needle: string, prefix: string | null, suffix: string | null, caseSensitive: boolean): boolean {
-  const index = hay.indexOf(needle)
-  if (index === -1) {
-    return false
-  }
-  const normalize = (value: string): string => (caseSensitive ? value : value.toLowerCase())
+function affixesMatchAt(
+  haystack: string,
+  occurrence: number,
+  needleLength: number,
+  parentStart: number,
+  parentEnd: number,
+  prefix: string | null,
+  suffix: string | null,
+): boolean {
   if (prefix != null) {
-    const before = normalize(hay.slice(0, index).trimEnd())
-    if (!before.endsWith(normalize(prefix))) {
+    const before = haystack.slice(parentStart, occurrence).trimEnd()
+    if (!before.endsWith(prefix)) {
       return false
     }
   }
   if (suffix != null) {
-    const after = normalize(hay.slice(index + needle.length).trimStart())
-    if (!after.startsWith(normalize(suffix))) {
+    const after = haystack.slice(occurrence + needleLength, parentEnd).trimStart()
+    if (!after.startsWith(suffix)) {
       return false
     }
   }
@@ -263,8 +428,13 @@ function resolveText(locator: Locator, root: DomRoot, cache?: LocatorCache): Ele
   const caseSensitive = options.caseSensitive !== false
   const needleRaw = normalizeText(String(locator.value))
   const needle = caseSensitive ? needleRaw : needleRaw.toLowerCase()
-  const prefix = typeof options.prefix === 'string' ? normalizeText(options.prefix) : null
-  const suffix = typeof options.suffix === 'string' ? normalizeText(options.suffix) : null
+  const normalizeCase = (value: string): string => (caseSensitive ? value : value.toLowerCase())
+  const prefix = typeof options.prefix === 'string' ? normalizeCase(normalizeText(options.prefix)) : null
+  const suffix = typeof options.suffix === 'string' ? normalizeCase(normalizeText(options.suffix)) : null
+
+  if (needle.length === 0) {
+    return []
+  }
 
   const index = textIndex(root.rootNode, cache)
   const haystack = caseSensitive ? index.normalized : index.normalized.toLowerCase()
@@ -277,17 +447,21 @@ function resolveText(locator: Locator, root: DomRoot, cache?: LocatorCache): Ele
       continue
     }
     const [start, end] = trimRange(haystack, range.start, range.end)
-    const matchesCore = mode === 'contains'
-      ? hasOccurrenceInRange(occurrences, needle.length, start, end)
-      : end - start === needle.length && haystack.startsWith(needle, start)
-    if (!matchesCore) {
+    const positions = mode === 'contains'
+      ? occurrencesInRange(occurrences, needle.length, start, end)
+      : (end - start === needle.length && haystack.startsWith(needle, start) ? [start] : [])
+    if (positions.length === 0) {
       continue
     }
     if (prefix == null && suffix == null) {
       matches.push(el)
       continue
     }
-    if (matchesAffixes(haystack.slice(start, end), needle, prefix, suffix, caseSensitive)) {
+    const parentRange = el.parentElement ? index.ranges.get(el.parentElement) : undefined
+    const [parentStart, parentEnd] = parentRange
+      ? trimRange(haystack, parentRange.start, parentRange.end)
+      : trimRange(haystack, 0, haystack.length)
+    if (positions.some(position => affixesMatchAt(haystack, position, needle.length, parentStart, parentEnd, prefix, suffix))) {
       matches.push(el)
     }
   }

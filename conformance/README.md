@@ -9,9 +9,10 @@ Language-agnostic conformance vectors for `spec/WCS-1.0.md` (`1.0-draft` core). 
 | `01-validation.json` | 22 | Rule List structure, IDs, references, tree constraints, semantic names, cardinality, URLPattern, version |
 | `02-url-matching.json` | 14 | hostname, subdomains, path, query/hash, exclude, priority, specificity, conflicts, normalization |
 | `03-context.json` | 10 | document / shadow / frame, entry fallback, multiple hosts, Closed Shadow, cross-origin, pending, nesting |
-| `04-locators.json` | 19 | css / xpath / text / role / attribute, fallback, exclude, cardinality, semantic default cardinality, extension types |
+| `04-locators.json` | 25 | css / xpath / text / role / attribute, fallback, exclude, cardinality, semantic default cardinality, extension types |
 | `05-status.json` | 10 | Required/optional Group and Scope aggregation, Page Rule status |
 | `06-selection.json` | 11 | Semantic / Scope ID selection, exclude, not-evaluated, overlap policies, same-node dedupe |
+| `07-update-metadata.json` | 8 | `wcs-update/1.0` update metadata validation |
 
 ## Vector format
 
@@ -86,6 +87,7 @@ Language-agnostic conformance vectors for `spec/WCS-1.0.md` (`1.0-draft` core). 
 ## Other input fields
 
 - `rule_list`: a single WCS Rule List (regular runtime vectors).
+- `update_metadata`: a `wcs-update/1.0` update metadata object (section 10.3).
 - `selection`: a `ScopeSelection`, see `spec/WCS-1.0.md` section 9.1.
 
 ## Expected result conventions (partial matching)
@@ -93,6 +95,7 @@ Language-agnostic conformance vectors for `spec/WCS-1.0.md` (`1.0-draft` core). 
 A test runner only needs to compare the fields listed in the vector; implementations do not have to output the exact same full JSON object.
 
 - `rule_list_valid`: whether the Rule List passes structural/reference/graph validation (default `true`); invalid vectors use `false` plus diagnostic assertions.
+- `update_metadata_valid`: whether the update metadata passes format validation (default `true`); invalid vectors use `false` plus diagnostic assertions.
 - `page_rule_results`: expected effective Page Rules in order (`page_rule_id`, `status`, `selected`); an empty array means no effective rule.
 - `scope_results`: matched by `scope_id`; compare the listed `status`, `matched_node_count`, and `winning_locator_ids`.
 - `processing_scopes`: Scope IDs that still have nodes after `ScopeSelection` and overlap handling, in selection order.
@@ -113,9 +116,9 @@ Statuses and diagnostic codes follow section 8 of `spec/WCS-1.0.md`. Common asse
 
 ## Validation and running
 
-- All valid `rule_list` values in the vectors pass `schema/wcs.schema.json`. Run `pnpm validate` in `tools/schema-validation` to check this.
+- All valid `rule_list` values in the vectors pass `schema/wcs.schema.json`, and all valid `update_metadata` values pass `schema/wcs-update.schema.json`. Run `pnpm validate` in `tools/schema-validation` to check this.
 - The specification does not ship a runner; implementers should read the vectors, build page fixtures, run their own WCS consumer, and compare the expected results.
-- Recommended: run `01`–`06` as the core suite first, then extend based on implementation support.
+- Recommended: run `01`–`07` as the core suite first, then extend based on implementation support.
 
 Example: validate a Rule List from a vector with ajv (extract `input.rule_list` to a standalone file):
 

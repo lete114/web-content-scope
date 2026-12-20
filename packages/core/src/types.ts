@@ -29,6 +29,27 @@ export interface RuleListMeta {
 }
 
 /**
+ * Update metadata returned by `meta.update_url` (`wcs-update/1.0`).
+ * See `spec/WCS-1.0.md` section 10.3.
+ */
+export interface UpdateMetadata {
+  /** Must be `"wcs-update/1.0"`. */
+  format: string
+  /** Rule List identifier; must match the installed `meta.id`. */
+  id: string
+  /** SemVer 2.0.0 version of the available Rule List. */
+  version: string
+  /** HTTPS URL returning the full Rule List. */
+  download_url: string
+  /** 64 lowercase hex characters: SHA-256 of the raw Rule List bytes. */
+  sha256: string
+  /** Optional RFC 3339 publication date-time. */
+  updated?: string
+  /** Optional human-readable release notes. */
+  notes?: string
+}
+
+/**
  * A collection of Page Rules for one website or site family.
  * See `spec/WCS-1.0.md` section 3.2.
  */

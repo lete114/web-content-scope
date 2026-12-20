@@ -13,6 +13,7 @@ import {
   evaluatePage,
   serializeEvaluationResult,
   validateRuleList,
+  validateUpdateMetadata,
 } from '@web-content-scope/core'
 
 // 1. Validate a WCS Rule List
@@ -38,6 +39,10 @@ const result = evaluatePage(ruleList, {
 
 // 3. Strip runtime-only DOM references before serialization
 const serialized = serializeEvaluationResult(result)
+
+// 4. Validate wcs-update/1.0 metadata returned by meta.update_url
+const updateCheck = validateUpdateMetadata(metadata)
+// { valid: boolean, diagnostics: Diagnostic[] }
 ```
 
 ### Runtime vs serialized results
@@ -50,6 +55,7 @@ For JSON output or validation against `schema/wcs-result.schema.json`, use `seri
 
 - **JSON Schema** (`schema/`) handles field-level validation: required fields, types, enums, formats.
 - **`validateRuleList()`** handles structural / cross-field / graph constraints: ID uniqueness, references, Context/Scope trees, semantic names, cardinality, URLPattern, and similar checks.
+- **`validateUpdateMetadata()`** handles `wcs-update/1.0` update metadata format, ID, SemVer, HTTPS URL, SHA-256, and optional field types.
 - Use both together. The official library does not duplicate the full field-level JSON Schema validation.
 
 ### `contextAdapter` (optional)
@@ -97,7 +103,7 @@ pnpm test    # Vitest browser mode, system Chrome headless, all ../../conformanc
 pnpm benchmark  # real pages + performance thresholds
 ```
 
-Current results: **87 passed** (86 conformance vectors + serialized result test).
+Current results: **101 passed** (100 conformance vectors + serialized result test).
 
 - Tests use Vitest browser mode (`@vitest/browser-playwright` + system Chrome), not jsdom.
 - `vitest`, `playwright`, `vite`, and `typescript` are dev dependencies only; runtime has zero dependencies.
@@ -105,5 +111,5 @@ Current results: **87 passed** (86 conformance vectors + serialized result test)
 
 ## Known simplifications
 
-- `role` accessible names use `aria-label` + text content, not the full AccName algorithm.
+- `role` accessible names support `aria-labelledby`, `aria-label`, native naming (`<label>`, `alt`, button/input value), visible text content, and `title` fallback; full WAI-ARIA AccName edge cases (CSS visibility, shadow-crossing references) remain environment-dependent.
 - The reference implementation does not implement full JSON Schema field validation; see "Validation boundary".
