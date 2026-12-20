@@ -1,0 +1,30 @@
+{
+  "name": "@web-content-scope/core",
+  "version": "1.0.0-draft.0",
+  "description": "Official reference implementation of Web Content Scope (WCS) 1.0-draft",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.benchmarks.json",
+    "test": "vitest run",
+    "benchmark": "node benchmarks/real-pages.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitest/browser": "^5.1.2",
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

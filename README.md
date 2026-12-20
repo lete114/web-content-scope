@@ -45,9 +45,8 @@ This repository is being released in stages. The current stage includes:
 - `spec/WCS-1.0.md` — the WCS 1.0 core specification
 - `schema/` — JSON Schemas for WCS Rule Lists, update metadata, and evaluation results
 - `conformance/` — language-agnostic conformance test vectors
+- `packages/core/` — the official library `@web-content-scope/core` (source, browser tests, and benchmarks)
 - `LICENSE.md` — MIT license
-
-The official library will be published in a later stage.
 
 ## Status
 
