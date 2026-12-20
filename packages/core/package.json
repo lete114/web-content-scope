@@ -14,9 +14,11 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.benchmarks.json",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "build": "pnpm clean && tsc -p tsconfig.json && tsc -p tsconfig.benchmarks.json",
     "test": "vitest run",
-    "benchmark": "node benchmarks/real-pages.ts"
+    "benchmark": "node benchmarks/real-pages.ts",
+    "prepack": "pnpm build"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
