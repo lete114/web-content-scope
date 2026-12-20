@@ -1255,6 +1255,139 @@
           "excludes": []
         }
       }
+    },
+    {
+      "id": "url-014",
+      "title": "Named hostname parameter is more specific than wildcard",
+      "spec": [
+        "5.3",
+        "5.4"
+      ],
+      "input": {
+        "page": {
+          "url": "https://a.example.org/x",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
+        },
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page-named",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "protocol": "https",
+                          "hostname": ":sub.example.org",
+                          "pathname": "/x"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "a-main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "priority": 0
+                },
+                {
+                  "id": "page-wildcard",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "protocol": "https",
+                          "hostname": "*.example.org",
+                          "pathname": "/x"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "b-main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "priority": 0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "page_rule_results": [
+          {
+            "page_rule_id": "page-named",
+            "status": "matched",
+            "selected": true
+          }
+        ],
+        "diagnostics": {
+          "contains": [
+            "rule-superseded"
+          ],
+          "excludes": [
+            "rule-conflict"
+          ]
+        }
+      }
     }
   ]
 }

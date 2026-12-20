@@ -18,17 +18,27 @@ function compareRankArrays(a: number[], b: number[]): number {
   return 0
 }
 
+function tokenRank(token: string): number {
+  if (token.includes(':')) {
+    return 1
+  }
+  if (token.includes('*')) {
+    return 0
+  }
+  return 2
+}
+
 function componentRank(value: string | undefined, component: UrlComponent): number[] {
   if (value == null || value === '*') {
     return [0]
   }
   if (component === 'hostname') {
-    return value.includes('*') || value.includes(':') ? [1] : [2]
+    return value.split('.').map(tokenRank)
   }
   if (component === 'pathname') {
-    return value.split('/').map(segment => (segment.includes(':') ? 1 : segment.includes('*') ? 0 : 2))
+    return value.split('/').map(tokenRank)
   }
-  return value.includes(':') || value.includes('*') ? [1] : [2]
+  return [tokenRank(value)]
 }
 
 export function patternScore(pattern: UrlPattern): PatternScore {

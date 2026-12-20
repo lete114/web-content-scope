@@ -1437,6 +1437,284 @@
         },
         "rule_list_valid": false
       }
+    },
+    {
+      "id": "validation-021",
+      "title": "Empty contexts and scopes are rejected",
+      "spec": [
+        "3.3",
+        "3.4"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [],
+                  "scopes": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rule_list_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "validation-022",
+      "title": "Context entry locators must be non-empty",
+      "spec": [
+        "3.4"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    {
+                      "id": "shadow",
+                      "type": "shadow",
+                      "parent": "doc",
+                      "entry": {
+                        "locators": []
+                      }
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rule_list_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "validation-023",
+      "title": "match.url.include must be non-empty",
+      "spec": [
+        "5.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": []
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    }
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rule_list_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "validation-024",
+      "title": "Null Context and Scope entries are rejected without throwing",
+      "spec": [
+        "3.4",
+        "3.5"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "rules": [
+            {
+              "id": "org.example.test",
+              "version": "1.0.0",
+              "pages": [
+                {
+                  "id": "page",
+                  "match": {
+                    "url": {
+                      "include": [
+                        {
+                          "hostname": "example.org"
+                        }
+                      ]
+                    }
+                  },
+                  "contexts": [
+                    {
+                      "id": "doc",
+                      "type": "document",
+                      "parent": null
+                    },
+                    null
+                  ],
+                  "scopes": [
+                    {
+                      "id": "main",
+                      "semantics": [
+                        "main-content"
+                      ],
+                      "groups": [
+                        {
+                          "id": "g",
+                          "context": "doc",
+                          "locators": [
+                            {
+                              "type": "css",
+                              "value": "main",
+                              "id": "loc-1"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    null
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rule_list_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-rule-list"
+          ],
+          "excludes": []
+        }
+      }
     }
   ]
 }

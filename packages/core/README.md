@@ -97,7 +97,7 @@ pnpm test    # Vitest browser mode, system Chrome headless, all ../../conformanc
 pnpm benchmark  # real pages + performance thresholds
 ```
 
-Current results: **82 passed** (81 conformance vectors + serialized result test).
+Current results: **87 passed** (86 conformance vectors + serialized result test).
 
 - Tests use Vitest browser mode (`@vitest/browser-playwright` + system Chrome), not jsdom.
 - `vitest`, `playwright`, `vite`, and `typescript` are dev dependencies only; runtime has zero dependencies.

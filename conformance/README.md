@@ -6,8 +6,8 @@ Language-agnostic conformance vectors for `spec/WCS-1.0.md` (`1.0-draft` core). 
 
 | File | Vectors | Coverage |
 |---|---|---|
-| `01-validation.json` | 18 | Rule List structure, IDs, references, tree constraints, semantic names, cardinality, URLPattern, version |
-| `02-url-matching.json` | 13 | hostname, subdomains, path, query/hash, exclude, priority, specificity, conflicts, normalization |
+| `01-validation.json` | 22 | Rule List structure, IDs, references, tree constraints, semantic names, cardinality, URLPattern, version |
+| `02-url-matching.json` | 14 | hostname, subdomains, path, query/hash, exclude, priority, specificity, conflicts, normalization |
 | `03-context.json` | 10 | document / shadow / frame, entry fallback, multiple hosts, Closed Shadow, cross-origin, pending, nesting |
 | `04-locators.json` | 19 | css / xpath / text / role / attribute, fallback, exclude, cardinality, semantic default cardinality, extension types |
 | `05-status.json` | 10 | Required/optional Group and Scope aggregation, Page Rule status |

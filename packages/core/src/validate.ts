@@ -149,25 +149,31 @@ function validateLocatorValue(locator: Locator, diagnostics: Diagnostic[]): void
   }
 }
 
-function validateLocator(locator: Locator, diagnostics: Diagnostic[]): void {
+function validateLocator(locator: unknown, diagnostics: Diagnostic[]): void {
   if (!locator || typeof locator !== 'object') {
     diagnostics.push(diag('invalid-rule-list', { message: 'Locator must be an object' }))
     return
   }
-  if (!isValidLocatorType(locator.type)) {
-    diagnostics.push(diag('invalid-rule-list', { object_id: locator.id, message: 'unknown locator type must be core or namespaced extension' }))
+  const value = locator as Locator
+  if (!isValidLocatorType(value.type)) {
+    diagnostics.push(diag('invalid-rule-list', { object_id: value.id, message: 'unknown locator type must be core or namespaced extension' }))
   }
-  validateLocatorValue(locator, diagnostics)
+  validateLocatorValue(value, diagnostics)
 }
 
-function validateLocatorList(locators: Locator[], diagnostics: Diagnostic[]): void {
+function validateLocatorList(locators: unknown, diagnostics: Diagnostic[]): void {
+  if (!Array.isArray(locators)) {
+    diagnostics.push(diag('invalid-rule-list', { message: 'locators must be an array' }))
+    return
+  }
   const ids = new Set<string>()
   for (const locator of locators) {
-    if (locator?.id) {
-      if (ids.has(locator.id)) {
-        diagnostics.push(diag('duplicate-id', { object_id: locator.id }))
+    const id = locator && typeof locator === 'object' ? (locator as Locator).id : undefined
+    if (id) {
+      if (ids.has(id)) {
+        diagnostics.push(diag('duplicate-id', { object_id: id }))
       }
-      ids.add(locator.id)
+      ids.add(id)
     }
     validateLocator(locator, diagnostics)
   }
@@ -178,11 +184,22 @@ function validateGroup(group: LocatorGroup, contextIds: Set<string>, diagnostics
     diagnostics.push(diag('unresolved-reference', { object_id: group.id, message: `missing context ${group.context}` }))
   }
   validateCardinality(group.cardinality, group.id, diagnostics)
-  if (!Array.isArray(group.locators) || group.locators.length === 0) {
+  const hasLocators = Array.isArray(group.locators) && group.locators.length > 0
+  if (!hasLocators) {
     diagnostics.push(diag('invalid-rule-list', { object_id: group.id, message: 'group.locators must be non-empty' }))
-    return
   }
-  validateLocatorList([...group.locators, ...(group.exclude ?? [])], diagnostics)
+  if (group.exclude !== undefined && !Array.isArray(group.exclude)) {
+    diagnostics.push(diag('invalid-rule-list', { object_id: group.id, message: 'group.exclude must be an array' }))
+  }
+  if (hasLocators) {
+    validateLocatorList([
+      ...group.locators,
+      ...(Array.isArray(group.exclude) ? group.exclude : []),
+    ], diagnostics)
+  }
+  else if (Array.isArray(group.exclude)) {
+    validateLocatorList(group.exclude, diagnostics)
+  }
 }
 
 function validateSemantics(scope: Scope, diagnostics: Diagnostic[]): void {
@@ -206,6 +223,7 @@ function validateScope(scope: Scope, contextIds: Set<string>, diagnostics: Diagn
   const groupIds = new Set<string>()
   for (const group of scope.groups) {
     if (!group || typeof group !== 'object') {
+      diagnostics.push(diag('invalid-rule-list', { object_id: scope.id, message: 'LocatorGroup must be an object' }))
       continue
     }
     if (groupIds.has(group.id)) {
@@ -229,21 +247,33 @@ function validateContext(context: Context, contextById: Map<string, Context>, di
   if (context.type === 'document') {
     diagnostics.push(diag('invalid-rule-list', { object_id: context.id, message: 'non-root context cannot be document' }))
   }
-  if (!context.entry) {
+  if (!context.entry || typeof context.entry !== 'object') {
     diagnostics.push(diag('invalid-rule-list', { object_id: context.id, message: 'non-root context requires entry' }))
     return
   }
   validateCardinality(context.entry.cardinality, context.id, diagnostics)
-  validateLocatorList([...(context.entry.locators ?? []), ...(context.entry.exclude ?? [])], diagnostics)
+  if (!Array.isArray(context.entry.locators) || context.entry.locators.length === 0) {
+    diagnostics.push(diag('invalid-rule-list', { object_id: context.id, message: 'context.entry.locators must be non-empty' }))
+  }
+  if (context.entry.exclude !== undefined && !Array.isArray(context.entry.exclude)) {
+    diagnostics.push(diag('invalid-rule-list', { object_id: context.id, message: 'context.entry.exclude must be an array' }))
+  }
+  validateLocatorList([
+    ...(Array.isArray(context.entry.locators) ? context.entry.locators : []),
+    ...(Array.isArray(context.entry.exclude) ? context.entry.exclude : []),
+  ], diagnostics)
 }
 
 function validateContexts(pageRule: PageRule, diagnostics: Diagnostic[]): Set<string> {
-  const contexts = Array.isArray(pageRule.contexts) ? pageRule.contexts : []
+  const rawContexts = Array.isArray(pageRule.contexts) ? pageRule.contexts : []
+  const contexts: Context[] = []
   const contextIds = new Set<string>()
-  for (const context of contexts) {
+  for (const context of rawContexts) {
     if (!context || typeof context !== 'object') {
+      diagnostics.push(diag('invalid-rule-list', { object_id: pageRule.id, message: 'Context must be an object' }))
       continue
     }
+    contexts.push(context)
     if (contextIds.has(context.id)) {
       diagnostics.push(diag('duplicate-id', { object_id: context.id }))
     }
@@ -253,15 +283,16 @@ function validateContexts(pageRule: PageRule, diagnostics: Diagnostic[]): Set<st
     }
   }
   const contextById = new Map(contexts.map(context => [context.id, context]))
-  const roots = contexts.filter(context => context?.parent == null)
+  const roots = contexts.filter(context => context.parent == null)
   const documentRoots = roots.filter(context => context.type === 'document')
-  if (contexts.length > 0 && (roots.length !== 1 || documentRoots.length !== 1)) {
+  if (contexts.length === 0) {
+    diagnostics.push(diag('invalid-rule-list', { object_id: pageRule.id, path: '/contexts', message: 'Page Rule contexts must be non-empty' }))
+  }
+  else if (roots.length !== 1 || documentRoots.length !== 1) {
     diagnostics.push(diag('invalid-rule-list', { object_id: pageRule.id, message: 'Page Rule must have exactly one document root context' }))
   }
   for (const context of contexts) {
-    if (context && typeof context === 'object') {
-      validateContext(context, contextById, diagnostics)
-    }
+    validateContext(context, contextById, diagnostics)
   }
   if (hasCycle(new Set(contextById.keys()), id => contextById.get(id)?.parent ?? null)) {
     diagnostics.push(diag('cycle-detected', { message: 'Context Tree contains a cycle' }))
@@ -270,12 +301,20 @@ function validateContexts(pageRule: PageRule, diagnostics: Diagnostic[]): Set<st
 }
 
 function validateScopes(pageRule: PageRule, contextIds: Set<string>, scope_ids: Set<string>, diagnostics: Diagnostic[]): void {
-  const scopes = Array.isArray(pageRule.scopes) ? pageRule.scopes : []
-  const scopeById = new Map(scopes.map(scope => [scope.id, scope]))
-  for (const scope of scopes) {
+  const rawScopes = Array.isArray(pageRule.scopes) ? pageRule.scopes : []
+  if (rawScopes.length === 0) {
+    diagnostics.push(diag('invalid-rule-list', { object_id: pageRule.id, path: '/scopes', message: 'Page Rule scopes must be non-empty' }))
+  }
+  const scopes: Scope[] = []
+  for (const scope of rawScopes) {
     if (!scope || typeof scope !== 'object') {
+      diagnostics.push(diag('invalid-rule-list', { object_id: pageRule.id, message: 'Scope must be an object' }))
       continue
     }
+    scopes.push(scope)
+  }
+  const scopeById = new Map(scopes.map(scope => [scope.id, scope]))
+  for (const scope of scopes) {
     if (scope_ids.has(scope.id)) {
       diagnostics.push(diag('duplicate-id', { object_id: scope.id }))
     }
@@ -291,7 +330,18 @@ function validateScopes(pageRule: PageRule, contextIds: Set<string>, scope_ids: 
 }
 
 function validatePatterns(pageRule: PageRule, diagnostics: Diagnostic[]): void {
-  const patterns = [...(pageRule.match?.url?.include ?? []), ...(pageRule.match?.url?.exclude ?? [])]
+  const include = pageRule.match?.url?.include
+  const exclude = pageRule.match?.url?.exclude
+  if (!Array.isArray(include) || include.length === 0) {
+    diagnostics.push(diag('invalid-rule-list', { object_id: pageRule.id, path: '/match/url/include', message: 'match.url.include must be non-empty' }))
+  }
+  if (exclude !== undefined && !Array.isArray(exclude)) {
+    diagnostics.push(diag('invalid-rule-list', { object_id: pageRule.id, path: '/match/url/exclude', message: 'match.url.exclude must be an array' }))
+  }
+  const patterns = [
+    ...(Array.isArray(include) ? include : []),
+    ...(Array.isArray(exclude) ? exclude : []),
+  ]
   for (const pattern of patterns) {
     if (!validateUrlPattern(pattern)) {
       diagnostics.push(diag('invalid-url-pattern', { object_id: pageRule.id }))
@@ -350,6 +400,7 @@ function validateRuleSet(ruleSet: RuleSet, ruleSetIds: Set<string>, diagnostics:
   const scopeIds = new Set<string>()
   for (const pageRule of ruleSet.pages) {
     if (!pageRule || typeof pageRule !== 'object') {
+      diagnostics.push(diag('invalid-rule-list', { object_id: ruleSet.id, message: 'Page Rule must be an object' }))
       continue
     }
     if (pageRuleIds.has(pageRule.id)) {
@@ -387,6 +438,9 @@ export function validateRuleList(doc: RuleList): { valid: boolean, diagnostics: 
   for (const ruleSet of doc.rules) {
     if (ruleSet && typeof ruleSet === 'object') {
       validateRuleSet(ruleSet, ruleSetIds, diagnostics)
+    }
+    else {
+      diagnostics.push(diag('invalid-rule-list', { message: 'Rule Set must be an object' }))
     }
   }
   const deduped = dedupeDiagnostics(diagnostics)
