@@ -1,6 +1,6 @@
 {
   "name": "@web-content-scope/core",
-  "version": "1.0.0-draft.0",
+  "version": "1.0.0-draft.1",
   "description": "Official reference implementation of Web Content Scope (WCS) 1.0-draft",
   "type": "module",
   "license": "MIT",
