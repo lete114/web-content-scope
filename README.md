@@ -40,12 +40,13 @@ When a consumer opens a page, it matches the page URL against the Page Rules, fi
 
 ## What is in this repository
 
-This repository is being released in stages. The current stage publishes the specification:
+This repository is being released in stages. The current stage includes:
 
 - `spec/WCS-1.0.md` — the WCS 1.0 core specification
+- `schema/` — JSON Schemas for WCS Rule Lists, update metadata, and evaluation results
 - `LICENSE.md` — MIT license
 
-JSON Schemas, conformance test vectors, and the official library will be published in later stages.
+The conformance test vectors and the official library will be published in later stages.
 
 ## Status
 
