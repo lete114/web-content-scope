@@ -1,0 +1,113 @@
+# Builds and verifies @web-content-scope/core from a v<version> tag, publishes
+# it to npm using Trusted Publishing (OIDC), then opens a draft GitHub release.
+# A maintainer reviews and publishes the draft manually.
+#
+# workflow_dispatch runs the same version check, tests and build without
+# publishing to npm or creating/updating any release, which makes the pipeline testable.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      tag: ${{ steps.read.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read and check the version
+        id: read
+        working-directory: packages/core
+        run: |
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version")"
+          [ -n "$version" ] || { echo "::error::cannot read packages/core/package.json version"; exit 1; }
+          tag="v$version"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match packages/core/package.json version $tag"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "### WCS Core $version" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Build and publish
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Install dependencies
+        working-directory: packages/core
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        working-directory: packages/core
+        run: pnpm build
+
+      - name: Test
+        working-directory: packages/core
+        run: pnpm test
+
+      - name: Verify package contents
+        working-directory: packages/core
+        run: |
+          npm pack --dry-run > /tmp/pack.log 2>&1
+          cat /tmp/pack.log
+          if grep -qE 'dist/(overrides|subscription)\.' /tmp/pack.log; then
+            echo "::error::stale dist files found in npm package"
+            exit 1
+          fi
+          grep -q 'LICENSE.md' /tmp/pack.log || { echo "::error::LICENSE.md missing from npm package"; exit 1; }
+
+      - name: Publish to npm
+        if: github.event_name == 'push'
+        working-directory: packages/core
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          if [[ "$VERSION" == *-* ]]; then
+            pnpm publish --access public --no-git-checks --tag next
+          else
+            pnpm publish --access public --no-git-checks
+          fi
+
+      - name: Create or update the draft release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skipping draft creation."
+          else
+            gh release create "$TAG" \
+              --draft \
+              --title "WCS Core $VERSION" \
+              --generate-notes
+          fi
