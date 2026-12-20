@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wcs.example/schema/1.0-draft/wcs-result.schema.json",
+  "$id": "https://raw.githubusercontent.com/lete114/web-content-scope/main/schema/wcs-result.schema.json",
   "title": "WCS Evaluation Result",
   "description": "Schema for the serializable WCS 1.0-draft EvaluationResult produced from a Rule List. Runtime field elements_by_scope (DOM element references) is not part of this schema and must be removed before serialization.",
   "type": "object",

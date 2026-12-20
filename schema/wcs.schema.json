@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wcs.example/schema/1.0-draft/wcs.schema.json",
+  "$id": "https://raw.githubusercontent.com/lete114/web-content-scope/main/schema/wcs.schema.json",
   "title": "Web Content Scope (WCS) Rule List",
   "description": "Schema for WCS 1.0-draft Rule Lists (a versioned list of Rule Sets).",
   "type": "object",

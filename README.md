@@ -40,12 +40,13 @@ When a consumer opens a page, it matches the page URL against the Page Rules, fi
 
 ## What is in this repository
 
-This repository is being released in stages. The current stage includes:
+This repository contains:
 
 - `spec/WCS-1.0.md` — the WCS 1.0 core specification
 - `schema/` — JSON Schemas for WCS Rule Lists, update metadata, and evaluation results
 - `conformance/` — language-agnostic conformance test vectors
 - `packages/core/` — the official library `@web-content-scope/core` (source, browser tests, and benchmarks)
+- `tools/schema-validation/` — repository-level JSON Schema validation for conformance vectors and examples
 - `LICENSE.md` — MIT license
 
 ## Status

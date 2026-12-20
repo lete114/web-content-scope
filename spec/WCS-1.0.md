@@ -600,7 +600,7 @@ A Rule List MAY omit `update_url` and `download_url`; in that case consumers can
 - 1.0 specifies only the JSON data format; authoring formats such as YAML are converted by external tools and are outside this specification.
 - Standard fields use `snake_case`; IDs and semantic names are case-sensitive; date-times use RFC 3339 strings; JSON Rule Lists MUST be UTF-8.
 - Numbers MUST NOT be replaced by strings. For the same format version, Rule Lists MUST NOT contain unknown fields; unknown fields in a newer minor format version are handled according to sections 2.2 and 14.
-- The JSON Schema path convention is `/schema/<format-version>/wcs.schema.json`; the draft address is `https://wcs.example/schema/1.0-draft/wcs.schema.json` (replace with the real address before the final release); Rule Lists MAY use `$schema` to point to it.
+- The JSON Schema for this draft is published at `https://raw.githubusercontent.com/lete114/web-content-scope/main/schema/wcs.schema.json`; Rule Lists MAY use `$schema` to point to it.
 
 ---
 

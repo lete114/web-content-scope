@@ -26,5 +26,13 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lete114/web-content-scope.git"
+  },
+  "homepage": "https://github.com/lete114/web-content-scope#readme",
+  "bugs": {
+    "url": "https://github.com/lete114/web-content-scope/issues"
   }
 }

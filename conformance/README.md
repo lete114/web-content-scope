@@ -113,7 +113,7 @@ Statuses and diagnostic codes follow section 8 of `spec/WCS-1.0.md`. Common asse
 
 ## Validation and running
 
-- All valid `rule_list` values in the vectors pass `schema/wcs.schema.json`.
+- All valid `rule_list` values in the vectors pass `schema/wcs.schema.json`. Run `pnpm validate` in `tools/schema-validation` to check this.
 - The specification does not ship a runner; implementers should read the vectors, build page fixtures, run their own WCS consumer, and compare the expected results.
 - Recommended: run `01`–`06` as the core suite first, then extend based on implementation support.
 
