@@ -4,7 +4,7 @@
 
 The goal is simple: instead of every translation plugin, reader mode, read-aloud tool, or AI assistant writing its own site-specific scraping rules, they can all share the same WCS rule sets.
 
-WCS is not tied to any browser, extension, translation engine, or product. Chrome Translate is the first reference consumer, but the format is designed for anyone who needs to understand what is on a web page.
+WCS is not tied to any browser, extension, translation engine, or product. The format is designed for anyone who needs to understand what is on a web page.
 
 ## Why WCS?
 

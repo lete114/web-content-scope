@@ -15,7 +15,7 @@ WCS is a declarative data format independent of browsers, plugins, and runtimes.
 
 Consumers read WCS rules, find content regions on a page, and hand them to translation, reading, read-aloud, summarization, or other processing logic. WCS defines only **what**; it does not define **how** (DOM queries, observation, caching, and UI are left to implementations).
 
-Chrome Translate is the first reference consumer, but WCS is not tied to translation or any specific product.
+WCS is not tied to translation or any specific product.
 
 ---
 
