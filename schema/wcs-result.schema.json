@@ -2,53 +2,33 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/lete114/web-content-scope/main/schema/wcs-result.schema.json",
   "title": "WCS Evaluation Result",
-  "description": "Schema for the serializable WCS 1.0-draft EvaluationResult produced from a Rule List. Runtime field elements_by_scope (DOM element references) is not part of this schema and must be removed before serialization.",
+  "description": "Schema for the serializable WCS 1.0-draft EvaluationResult. Runtime fields elements_by_rule and excluded_by_rule (DOM element references) are not part of this schema and must be removed before serialization.",
   "type": "object",
   "required": [
-    "rule_list_valid",
-    "rule_list_id",
-    "rule_list_version",
-    "page_rule_results",
-    "scope_results",
-    "processing_scopes",
+    "valid",
+    "id",
+    "version",
+    "results",
     "diagnostics"
   ],
   "additionalProperties": false,
   "properties": {
-    "rule_list_valid": {
+    "valid": {
       "type": "boolean"
     },
-    "rule_list_id": {
+    "id": {
       "type": "string"
     },
-    "rule_list_version": {
+    "version": {
       "type": "string"
     },
-    "rule_set_id": {
+    "match_id": {
       "type": "string"
     },
-    "rule_set_version": {
-      "type": "string"
-    },
-    "source": {
-      "enum": ["builtin", "subscription", "local"]
-    },
-    "page_rule_results": {
+    "results": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/PageRuleResult"
-      }
-    },
-    "scope_results": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/ScopeResult"
-      }
-    },
-    "processing_scopes": {
-      "type": "array",
-      "items": {
-        "type": "string"
+        "$ref": "#/$defs/RuleResult"
       }
     },
     "diagnostics": {
@@ -59,57 +39,39 @@
     }
   },
   "$defs": {
-    "PageRuleResult": {
+    "RuleResult": {
       "type": "object",
-      "required": ["rule_set_id", "page_rule_id", "status", "selected", "scopes"],
+      "required": [
+        "name",
+        "status",
+        "matched_count"
+      ],
       "additionalProperties": false,
       "properties": {
-        "rule_set_id": {
-          "type": "string"
+        "name": {
+          "type": "string",
+          "minLength": 1
         },
-        "page_rule_id": {
-          "type": "string"
-        },
-        "status": {
-          "enum": ["not-applicable", "matched", "partial", "invalid", "pending", "unsupported", "unavailable"]
-        },
-        "selected": {
-          "type": "boolean"
-        },
-        "scopes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/ScopeResult"
-          }
-        },
-        "diagnostics": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Diagnostic"
-          }
-        }
-      }
-    },
-    "ScopeResult": {
-      "type": "object",
-      "required": ["scope_id", "status", "matched_node_count"],
-      "additionalProperties": false,
-      "properties": {
-        "scope_id": {
-          "type": "string"
+        "type": {
+          "const": "exclude",
+          "description": "Present only for page-level exclude rules. Omitted for match rules."
         },
         "status": {
-          "enum": ["matched", "partial", "not-found", "invalid", "pending", "unsupported", "unavailable", "not-evaluated"]
+          "enum": [
+            "matched",
+            "not-found",
+            "invalid",
+            "pending",
+            "unsupported",
+            "unavailable"
+          ]
         },
-        "matched_node_count": {
+        "matched_count": {
           "type": "integer",
           "minimum": 0
         },
-        "winning_locator_ids": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "matched_locator": {
+          "type": "string"
         },
         "diagnostics": {
           "type": "array",
@@ -121,7 +83,9 @@
     },
     "Diagnostic": {
       "type": "object",
-      "required": ["code"],
+      "required": [
+        "code"
+      ],
       "additionalProperties": false,
       "properties": {
         "code": {
@@ -129,13 +93,14 @@
           "minLength": 1
         },
         "severity": {
-          "enum": ["error", "warning", "info"],
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
           "default": "error"
         },
         "message": {
-          "type": "string"
-        },
-        "object_id": {
           "type": "string"
         },
         "path": {

@@ -1,4 +1,6 @@
 export * from './types.js'
+export * from './constants.js'
+export * from './diagnostic.js'
 export * from './urlPattern.js'
 export * from './validate.js'
 export * from './evaluate.js'

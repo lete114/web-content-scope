@@ -1,169 +1,170 @@
-import type { Diagnostic, EvaluationResult, PageRule, PageRuleResult, RuleList, RuleSet, ScopeResult, SerializedEvaluationResult } from './types.js'
+import type { RuleStatus } from './constants.js'
+import type { Diagnostic, EvaluationResult, Rule, RuleList, RuleResult, SerializedEvaluationResult } from './types.js'
 import type { EvaluateOptions } from './types.js'
-import type { ContextResult } from './contexts.js'
 import type { DomRoot } from './locators.js'
-import type { ScopeOutcome } from './status.js'
-import { resolveContexts } from './contexts.js'
-import { createLocatorCache, resolveGroup } from './locators.js'
-import { computeProcessingScopes, selectScopes } from './selection.js'
-import { aggregatePageRule, aggregateScope } from './status.js'
-import { compareScore, ruleMatchesUrl, ruleSpecificity } from './urlMatch.js'
-import { diag, validateRuleList } from './validate.js'
+import { CONTEXT_RESOLUTION_STATUS, DIAGNOSTIC_CODE, DIAGNOSTIC_SEVERITY, DOM_ROOT_KIND, RULE_STATUS, RULE_TYPE } from './constants.js'
+import { diag } from './diagnostic.js'
+import { resolveContextChain } from './contexts.js'
+import { resolveExcludeLocators, resolveLocatorList } from './locators.js'
+import { selectMatch } from './urlMatch.js'
+import { validateRuleList } from './validate.js'
 
-interface MatchedPageRule {
-  rule: PageRule
-  ruleSet: RuleSet
-  specificity: number[][]
-}
-
-function emptyResult(ruleList: RuleList, diagnostics: Diagnostic[], valid: boolean): EvaluationResult {
+function emptyResult(ruleList: unknown, diagnostics: Diagnostic[], valid: boolean): EvaluationResult {
+  const source = (ruleList && typeof ruleList === 'object') ? ruleList as Partial<RuleList> : {}
   return {
-    rule_list_valid: valid,
-    rule_list_id: ruleList?.meta?.id ?? '',
-    rule_list_version: ruleList?.meta?.version ?? '',
-    page_rule_results: [],
-    scope_results: [],
-    processing_scopes: [],
-    elements_by_scope: new Map(),
+    valid,
+    id: source.meta?.id ?? '',
+    version: source.meta?.version ?? '',
+    results: [],
+    elements_by_rule: new Map(),
+    excluded_by_rule: new Map(),
     diagnostics,
   }
 }
 
-function selectEffectivePageRule(ruleSets: RuleSet[], url: string): { match?: MatchedPageRule, diagnostics: Diagnostic[] } {
-  const candidates: MatchedPageRule[] = ruleSets
-    .flatMap(ruleSet => ruleSet.pages
-      .filter(pageRule => pageRule.enabled !== false && ruleMatchesUrl(pageRule, url))
-      .map(pageRule => ({ rule: pageRule, ruleSet, specificity: ruleSpecificity(pageRule, url) })))
-
-  if (candidates.length === 0) {
-    return { diagnostics: [] }
-  }
-
-  candidates.sort((a, b) => {
-    const priorityDiff = (b.rule.priority ?? 0) - (a.rule.priority ?? 0)
-    return priorityDiff !== 0 ? priorityDiff : compareScore(b.specificity, a.specificity)
-  })
-
-  const [winner, runnerUp] = candidates
-  if (runnerUp
-    && (winner!.rule.priority ?? 0) === (runnerUp.rule.priority ?? 0)
-    && compareScore(winner!.specificity, runnerUp.specificity) === 0) {
-    return { diagnostics: [diag('rule-conflict')] }
-  }
-
-  const superseded = candidates.slice(1).map(loser => diag('rule-superseded', { object_id: loser.rule.id, severity: 'info' }))
-  return { match: winner!, diagnostics: superseded }
-}
-
-function missingContext(): ContextResult {
-  return { status: 'not-found', roots: [], diagnostics: [] }
+function ruleResultBase(rule: Rule): Pick<RuleResult, 'name' | 'type'> {
+  return rule.type === RULE_TYPE.exclude
+    ? { name: rule.name, type: RULE_TYPE.exclude }
+    : { name: rule.name }
 }
 
 /**
- * Remove runtime-only DOM references (`elements_by_scope`) from an evaluation
+ * Remove runtime-only DOM references (`elements_by_rule`) from an evaluation
  * result so it can be serialized as JSON or checked against the result schema.
  */
 export function serializeEvaluationResult(result: EvaluationResult): SerializedEvaluationResult {
   return {
-    rule_list_valid: result.rule_list_valid,
-    rule_list_id: result.rule_list_id,
-    rule_list_version: result.rule_list_version,
-    ...(result.rule_set_id !== undefined ? { rule_set_id: result.rule_set_id } : {}),
-    ...(result.rule_set_version !== undefined ? { rule_set_version: result.rule_set_version } : {}),
-    ...(result.source !== undefined ? { source: result.source } : {}),
-    page_rule_results: result.page_rule_results,
-    scope_results: result.scope_results,
-    processing_scopes: result.processing_scopes,
+    valid: result.valid,
+    id: result.id,
+    version: result.version,
+    ...(result.match_id !== undefined ? { match_id: result.match_id } : {}),
+    results: result.results,
     diagnostics: result.diagnostics,
   }
 }
 
 /**
- * Evaluate a page with a WCS Rule List.
+ * Evaluate a RuleList against a page.
  *
- * Steps: validate the Rule List, match Page Rules across all Rule Sets by URL
- * and priority/specificity, resolve Contexts and Scopes, apply `selection`,
- * and aggregate statuses. Returns `rule_list_valid: false` with diagnostics
- * when the Rule List is invalid.
+ * Steps: validate the RuleList, select the most specific matching URL match,
+ * resolve each enabled rule's context chain and locators, and return per-rule
+ * results. Consumer selection/overlap handling is left to the consumer.
  */
-export function evaluatePage(doc: RuleList, options: EvaluateOptions): EvaluationResult {
-  const validation = validateRuleList(doc)
+export function evaluatePage(ruleList: RuleList, options: EvaluateOptions): EvaluationResult {
+  const validation = validateRuleList(ruleList)
   if (!validation.valid) {
-    return emptyResult(doc, validation.diagnostics, false)
+    return emptyResult(ruleList, validation.diagnostics, false)
   }
 
-  const diagnostics: Diagnostic[] = [...validation.diagnostics]
-  const selectionResult = selectEffectivePageRule(doc.rules, options.url)
-  diagnostics.push(...selectionResult.diagnostics)
-  const matched = selectionResult.match
-  if (!matched) {
-    return emptyResult(doc, diagnostics, true)
+  const selection = selectMatch(ruleList.matches, options.url)
+  if (selection.conflict) {
+    return emptyResult(ruleList, [diag(DIAGNOSTIC_CODE.matchConflict)], true)
+  }
+  const winner = selection.match
+  if (!winner) {
+    return emptyResult(ruleList, [], true)
   }
 
-  const { rule: pageRule, ruleSet } = matched
-  const mainRoot: DomRoot = { kind: 'document', document: options.document, rootNode: options.document }
-  const cache = createLocatorCache()
-  const contextResults = resolveContexts(pageRule, mainRoot, options.contextAdapter, cache)
-  for (const result of contextResults.values()) {
-    diagnostics.push(...result.diagnostics)
-  }
+  const diagnostics: Diagnostic[] = (selection.superseded ?? []).map(index =>
+    diag(DIAGNOSTIC_CODE.matchSuperseded, { severity: DIAGNOSTIC_SEVERITY.info, path: `matches[${index}]` }),
+  )
+  const results: RuleResult[] = []
+  const elementsByRule = new Map<string, Element[]>()
+  const excludedByRule = new Map<string, Element[]>()
+  const mainRoot: DomRoot = { kind: DOM_ROOT_KIND.document, document: options.document, rootNode: options.document }
 
-  const selection = selectScopes(pageRule, options.selection, ruleSet.id)
-  diagnostics.push(...selection.diagnostics)
-
-  const scopeResults: ScopeResult[] = []
-  const outcomes = new Map<string, ScopeOutcome>()
-  const elementsByScope = new Map<string, Element[]>()
-
-  for (const scope of pageRule.scopes) {
-    if (!selection.selected.has(scope.id)) {
-      scopeResults.push({ scope_id: scope.id, status: 'not-evaluated', matched_node_count: 0 })
-      outcomes.set(scope.id, { status: 'not-evaluated', matchedNodes: [], winning_locator_ids: [], diagnostics: [] })
-      elementsByScope.set(scope.id, [])
+  for (const rule of ruleList.rules) {
+    if (rule.match !== winner.id || rule.enabled === false) {
       continue
     }
 
-    const groupResults = scope.groups.map((group) => {
-      const contextResult = contextResults.get(group.context) ?? missingContext()
-      const result = resolveGroup(group, contextResult, scope, cache)
-      diagnostics.push(...result.diagnostics)
-      return result
-    })
-    const aggregated = aggregateScope(groupResults)
-    const scopeResult: ScopeResult = {
-      scope_id: scope.id,
-      status: aggregated.status,
-      matched_node_count: aggregated.matchedNodes.length,
+    const context = resolveContextChain(rule.context, mainRoot, options.contextAdapter)
+    if (context.status !== CONTEXT_RESOLUTION_STATUS.resolved) {
+      results.push({
+        ...ruleResultBase(rule),
+        status: context.status as RuleStatus,
+        matched_count: 0,
+        diagnostics: context.diagnostics,
+      })
+      elementsByRule.set(rule.name, [])
+      excludedByRule.set(rule.name, [])
+      continue
     }
-    if (aggregated.winning_locator_ids.length > 0) {
-      scopeResult.winning_locator_ids = aggregated.winning_locator_ids
+
+    const resolved = resolveLocatorList(rule.locators, context.roots)
+    if (rule.type === RULE_TYPE.exclude) {
+      if (resolved.status === RULE_STATUS.matched) {
+        results.push({
+          ...ruleResultBase(rule),
+          status: RULE_STATUS.matched,
+          matched_count: resolved.nodes.length,
+          ...(resolved.matched_locator !== undefined ? { matched_locator: resolved.matched_locator } : {}),
+          diagnostics: [],
+        })
+        elementsByRule.set(rule.name, resolved.nodes)
+      }
+      else {
+        results.push({
+          ...ruleResultBase(rule),
+          status: resolved.status === RULE_STATUS.invalid ? RULE_STATUS.invalid : RULE_STATUS.notFound,
+          matched_count: 0,
+          diagnostics: resolved.diagnostics,
+        })
+        elementsByRule.set(rule.name, [])
+      }
+      excludedByRule.set(rule.name, [])
+      continue
     }
-    scopeResults.push(scopeResult)
-    outcomes.set(scope.id, { ...aggregated, diagnostics: [] })
-    elementsByScope.set(scope.id, aggregated.matchedNodes)
+
+    if (resolved.status === RULE_STATUS.matched) {
+      let excludedNodes: Element[] = []
+      if (rule.exclude && rule.exclude.length > 0) {
+        const excluded = resolveExcludeLocators(rule.exclude, context.roots)
+        if (excluded.status === RULE_STATUS.invalid) {
+          results.push({
+            ...ruleResultBase(rule),
+            status: RULE_STATUS.invalid,
+            matched_count: 0,
+            diagnostics: excluded.diagnostics,
+          })
+          elementsByRule.set(rule.name, [])
+          excludedByRule.set(rule.name, [])
+          continue
+        }
+        excludedNodes = excluded.nodes.filter(node =>
+          resolved.nodes.some(matched => matched === node || matched.contains(node)),
+        )
+      }
+      results.push({
+        ...ruleResultBase(rule),
+        status: RULE_STATUS.matched,
+        matched_count: resolved.nodes.length,
+        ...(resolved.matched_locator !== undefined ? { matched_locator: resolved.matched_locator } : {}),
+        diagnostics: [],
+      })
+      elementsByRule.set(rule.name, resolved.nodes)
+      excludedByRule.set(rule.name, excludedNodes)
+    }
+    else {
+      results.push({
+        ...ruleResultBase(rule),
+        status: resolved.status === RULE_STATUS.invalid ? RULE_STATUS.invalid : RULE_STATUS.notFound,
+        matched_count: 0,
+        diagnostics: resolved.diagnostics,
+      })
+      elementsByRule.set(rule.name, [])
+      excludedByRule.set(rule.name, [])
+    }
   }
 
-  const requiredById = new Map(pageRule.scopes.map(scope => [scope.id, scope.required === true]))
-  const pageStatus = aggregatePageRule(scopeResults, requiredById)
-  const processingScopes = computeProcessingScopes(selection.order, outcomes, selection.overlap_policy)
-  const pageRuleResults: PageRuleResult[] = [{
-    rule_set_id: ruleSet.id,
-    page_rule_id: pageRule.id,
-    status: pageStatus,
-    selected: true,
-    scopes: scopeResults,
-  }]
-
   return {
-    rule_list_valid: true,
-    rule_list_id: doc.meta.id,
-    rule_list_version: doc.meta.version,
-    rule_set_id: ruleSet.id,
-    rule_set_version: ruleSet.version,
-    page_rule_results: pageRuleResults,
-    scope_results: scopeResults,
-    processing_scopes: processingScopes,
-    elements_by_scope: elementsByScope,
+    valid: true,
+    id: ruleList.meta.id,
+    version: ruleList.meta.version,
+    match_id: winner.id,
+    results,
+    elements_by_rule: elementsByRule,
+    excluded_by_rule: excludedByRule,
     diagnostics,
   }
 }

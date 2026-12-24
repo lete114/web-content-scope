@@ -1,0 +1,266 @@
+{
+  "format": "wcs-test-vectors/1.0",
+  "suite": "update-metadata",
+  "vectors": [
+    {
+      "id": "update-001",
+      "title": "Valid wcs-update/1.0 metadata with nested meta passes validation",
+      "spec": [
+        "10"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/1.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.1.0",
+            "title": "Example Rule List",
+            "description": "Rules for example sites",
+            "update_url": "https://rules.example.org/update.json",
+            "download_url": "https://rules.example.org/latest.json"
+          },
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "expect": {
+        "update_metadata_valid": true,
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "update-002",
+      "title": "Unknown update metadata format is rejected",
+      "spec": [
+        "10"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/2.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.1.0",
+            "title": "Example Rule List",
+            "description": "Rules for example sites",
+            "update_url": "https://rules.example.org/update.json",
+            "download_url": "https://rules.example.org/latest.json"
+          },
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "expect": {
+        "update_metadata_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-update-metadata"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "update-003",
+      "title": "Invalid meta.id is rejected",
+      "spec": [
+        "10"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/1.0",
+          "meta": {
+            "id": "Bad Id",
+            "version": "1.1.0",
+            "title": "Example Rule List",
+            "description": "Rules for example sites",
+            "update_url": "https://rules.example.org/update.json",
+            "download_url": "https://rules.example.org/latest.json"
+          },
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "expect": {
+        "update_metadata_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-update-metadata"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "update-004",
+      "title": "Non-SemVer meta.version is rejected",
+      "spec": [
+        "10"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/1.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0",
+            "title": "Example Rule List",
+            "description": "Rules for example sites",
+            "update_url": "https://rules.example.org/update.json",
+            "download_url": "https://rules.example.org/latest.json"
+          },
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "expect": {
+        "update_metadata_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-update-metadata"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "update-005",
+      "title": "HTTP meta.download_url is accepted",
+      "spec": [
+        "10"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/1.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.1.0",
+            "title": "Example Rule List",
+            "description": "Rules for example sites",
+            "update_url": "https://rules.example.org/update.json",
+            "download_url": "http://rules.example.org/latest.json"
+          },
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "expect": {
+        "update_metadata_valid": true,
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "update-006",
+      "title": "Invalid sha256 format is rejected",
+      "spec": [
+        "10"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/1.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.1.0",
+            "title": "Example Rule List",
+            "description": "Rules for example sites",
+            "update_url": "https://rules.example.org/update.json",
+            "download_url": "https://rules.example.org/latest.json"
+          },
+          "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "expect": {
+        "update_metadata_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-update-metadata"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "update-007",
+      "title": "Missing sha256 is rejected",
+      "spec": [
+        "10"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/1.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.1.0",
+            "title": "Example Rule List",
+            "description": "Rules for example sites",
+            "update_url": "https://rules.example.org/update.json",
+            "download_url": "https://rules.example.org/latest.json"
+          }
+        }
+      },
+      "expect": {
+        "update_metadata_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-update-metadata"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "update-008",
+      "title": "Optional meta fields may be omitted",
+      "spec": [
+        "10"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/1.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.1.0"
+          },
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expect": {
+        "update_metadata_valid": true,
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "update-009",
+      "title": "Unsupported meta.download_url scheme is rejected",
+      "spec": [
+        "3.2",
+        "9.3"
+      ],
+      "input": {
+        "update_metadata": {
+          "format": "wcs-update/1.0",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.1.0",
+            "title": "Example Rule List",
+            "description": "Rules for example sites",
+            "update_url": "https://rules.example.org/update.json",
+            "download_url": "ftp://rules.example.org/latest.json"
+          },
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "expect": {
+        "update_metadata_valid": false,
+        "diagnostics": {
+          "contains": [
+            "invalid-update-metadata"
+          ],
+          "excludes": []
+        }
+      }
+    }
+  ]
+}

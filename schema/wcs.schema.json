@@ -2,11 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/lete114/web-content-scope/main/schema/wcs.schema.json",
   "title": "Web Content Scope (WCS) Rule List",
-  "description": "Schema for WCS 1.0-draft Rule Lists (a versioned list of Rule Sets).",
+  "description": "Schema for WCS 1.0-draft Rule Lists (metadata, URL matches, and content rules).",
   "type": "object",
   "required": [
     "format",
     "meta",
+    "matches",
     "rules"
   ],
   "additionalProperties": false,
@@ -21,11 +22,18 @@
     "meta": {
       "$ref": "#/$defs/Meta"
     },
+    "matches": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Match"
+      }
+    },
     "rules": {
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "#/$defs/RuleSet"
+        "$ref": "#/$defs/Rule"
       }
     }
   },
@@ -36,11 +44,7 @@
     },
     "Id": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
-    },
-    "RuleSetId": {
-      "type": "string",
-      "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
     },
     "SemVer": {
       "type": "string",
@@ -65,21 +69,16 @@
         }
       ]
     },
-    "ExtensionTypeName": {
-      "type": "string",
-      "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+:[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
-    },
-    "RuleSet": {
+    "Meta": {
       "type": "object",
       "required": [
         "id",
-        "version",
-        "pages"
+        "version"
       ],
       "additionalProperties": false,
       "properties": {
         "id": {
-          "$ref": "#/$defs/RuleSetId"
+          "$ref": "#/$defs/Id"
         },
         "version": {
           "$ref": "#/$defs/SemVer"
@@ -90,105 +89,13 @@
         "description": {
           "type": "string"
         },
-        "pages": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "$ref": "#/$defs/PageRule"
-          }
-        }
-      }
-    },
-    "PageRule": {
-      "type": "object",
-      "required": [
-        "id",
-        "match",
-        "contexts",
-        "scopes"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/Id"
+        "update_url": {
+          "type": "string",
+          "pattern": "^https?://"
         },
-        "priority": {
-          "type": "integer",
-          "default": 0
-        },
-        "enabled": {
-          "type": "boolean",
-          "default": true
-        },
-        "match": {
-          "$ref": "#/$defs/UrlMatch"
-        },
-        "contexts": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "$ref": "#/$defs/Context"
-          },
-          "contains": {
-            "type": "object",
-            "required": [
-              "type",
-              "parent"
-            ],
-            "properties": {
-              "type": {
-                "const": "document"
-              },
-              "parent": {
-                "type": "null"
-              }
-            },
-            "not": {
-              "required": [
-                "entry"
-              ]
-            }
-          },
-          "minContains": 1,
-          "maxContains": 1
-        },
-        "scopes": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "$ref": "#/$defs/Scope"
-          }
-        }
-      }
-    },
-    "UrlMatch": {
-      "type": "object",
-      "required": [
-        "url"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "url": {
-          "type": "object",
-          "required": [
-            "include"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "include": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "$ref": "#/$defs/UrlPattern"
-              }
-            },
-            "exclude": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/UrlPattern"
-              }
-            }
-          }
+        "download_url": {
+          "type": "string",
+          "pattern": "^https?://"
         }
       }
     },
@@ -197,12 +104,6 @@
       "additionalProperties": false,
       "properties": {
         "protocol": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string"
-        },
-        "password": {
           "type": "string"
         },
         "hostname": {
@@ -219,127 +120,149 @@
         },
         "hash": {
           "type": "string"
-        },
-        "base_url": {
-          "type": "string"
         }
       }
     },
-    "Context": {
+    "Match": {
       "type": "object",
       "required": [
         "id",
-        "type",
-        "parent"
+        "include"
       ],
       "additionalProperties": false,
       "properties": {
         "id": {
           "$ref": "#/$defs/Id"
         },
-        "type": {
-          "oneOf": [
-            {
-              "enum": [
-                "document",
-                "shadow",
-                "frame"
-              ]
-            },
-            {
-              "$ref": "#/$defs/ExtensionTypeName"
-            }
-          ]
+        "include": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/UrlPattern"
+          }
         },
-        "parent": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/Id"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "entry": {
-          "$ref": "#/$defs/ContextEntry"
+        "exclude": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/UrlPattern"
+          }
         }
-      },
+      }
+    },
+    "LocatorBase": {
+      "type": "object",
+      "required": [
+        "type",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "type": "object",
+          "maxProperties": 0
+        }
+      }
+    },
+    "CssLocator": {
       "allOf": [
         {
-          "if": {
-            "required": [
-              "parent"
-            ],
-            "properties": {
-              "parent": {
-                "type": "null"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "type": {
-                "const": "document"
-              }
-            },
-            "not": {
-              "required": [
-                "entry"
-              ]
-            }
-          },
-          "else": {
-            "required": [
-              "entry"
-            ],
-            "properties": {
-              "type": {
-                "not": {
-                  "const": "document"
-                }
-              }
+          "$ref": "#/$defs/LocatorBase"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "css"
             }
           }
         }
       ]
     },
-    "ContextEntry": {
+    "XPathLocator": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/LocatorBase"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "xpath"
+            }
+          }
+        }
+      ]
+    },
+    "Locator": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CssLocator"
+        },
+        {
+          "$ref": "#/$defs/XPathLocator"
+        }
+      ]
+    },
+    "ContextStep": {
       "type": "object",
       "required": [
-        "locators"
+        "type",
+        "find"
       ],
       "additionalProperties": false,
       "properties": {
-        "locators": {
+        "type": {
+          "enum": [
+            "shadow",
+            "frame"
+          ]
+        },
+        "find": {
           "type": "array",
           "minItems": 1,
-          "items": {
-            "$ref": "#/$defs/Locator"
-          }
-        },
-        "cardinality": {
-          "$ref": "#/$defs/Cardinality"
-        },
-        "exclude": {
-          "type": "array",
           "items": {
             "$ref": "#/$defs/Locator"
           }
         }
       }
     },
-    "Scope": {
+    "Rule": {
       "type": "object",
       "required": [
-        "id",
-        "semantics",
-        "groups"
+        "name",
+        "match",
+        "locators"
       ],
       "additionalProperties": false,
       "properties": {
-        "id": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "match",
+            "exclude"
+          ],
+          "default": "match",
+          "description": "Omitted or \"match\" is a content-region rule; \"exclude\" is a page-level exclusion rule."
+        },
+        "match": {
           "$ref": "#/$defs/Id"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
         },
         "semantics": {
           "type": "array",
@@ -348,48 +271,6 @@
             "$ref": "#/$defs/SemanticName"
           }
         },
-        "parent": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/Id"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "required": {
-          "type": "boolean",
-          "default": false
-        },
-        "groups": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "$ref": "#/$defs/LocatorGroup"
-          }
-        }
-      }
-    },
-    "LocatorGroup": {
-      "type": "object",
-      "required": [
-        "id",
-        "context",
-        "locators"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/Id"
-        },
-        "context": {
-          "$ref": "#/$defs/Id"
-        },
-        "required": {
-          "type": "boolean",
-          "default": true
-        },
         "locators": {
           "type": "array",
           "minItems": 1,
@@ -397,283 +278,55 @@
             "$ref": "#/$defs/Locator"
           }
         },
-        "cardinality": {
-          "$ref": "#/$defs/Cardinality"
-        },
         "exclude": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "$ref": "#/$defs/Locator"
           }
+        },
+        "context": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ContextStep"
+          }
         }
-      }
-    },
-    "Cardinality": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "min": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "max": {
-          "type": "integer",
-          "minimum": 0
-        }
-      }
-    },
-    "Locator": {
-      "oneOf": [
-        {
-          "type": "object",
-          "required": [
-            "type",
-            "value"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "$ref": "#/$defs/Id"
-            },
-            "type": {
-              "const": "css"
-            },
-            "value": {
-              "type": "string",
-              "minLength": 1
-            },
-            "options": {
-              "type": "object",
-              "maxProperties": 0
-            }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "exclude"
           }
         },
-        {
-          "type": "object",
-          "required": [
-            "type",
-            "value"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "$ref": "#/$defs/Id"
-            },
-            "type": {
-              "const": "xpath"
-            },
-            "value": {
-              "type": "string",
-              "minLength": 1
-            },
-            "options": {
-              "type": "object",
-              "maxProperties": 0
-            }
-          }
-        },
-        {
-          "type": "object",
-          "required": [
-            "type",
-            "value"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "$ref": "#/$defs/Id"
-            },
-            "type": {
-              "const": "text"
-            },
-            "value": {
-              "type": "string",
-              "minLength": 1
-            },
-            "options": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "mode": {
-                  "enum": [
-                    "exact",
-                    "contains"
-                  ],
-                  "default": "exact"
-                },
-                "caseSensitive": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "prefix": {
-                  "type": "string"
-                },
-                "suffix": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "required": [
-            "type",
-            "value"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "$ref": "#/$defs/Id"
-            },
-            "type": {
-              "const": "role"
-            },
-            "value": {
-              "type": "string",
-              "minLength": 1
-            },
-            "options": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "name": {
-                  "type": "string"
-                },
-                "nameMatch": {
-                  "enum": [
-                    "exact",
-                    "contains"
-                  ],
-                  "default": "exact"
-                }
-              },
-              "dependentRequired": {
-                "nameMatch": [
-                  "name"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "required": [
-            "type",
-            "value"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "$ref": "#/$defs/Id"
-            },
-            "type": {
-              "const": "attribute"
-            },
-            "value": {
-              "type": "object",
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "locators"
+        ],
+        "not": {
+          "anyOf": [
+            {
               "required": [
-                "name"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "operator": {
-                  "enum": [
-                    "exists",
-                    "equals",
-                    "includes",
-                    "prefix",
-                    "suffix",
-                    "contains"
-                  ],
-                  "default": "exists"
-                },
-                "value": {
-                  "type": "string"
-                },
-                "caseSensitive": {
-                  "type": "boolean",
-                  "default": true
-                }
-              },
-              "if": {
-                "required": [
-                  "operator"
-                ],
-                "properties": {
-                  "operator": {
-                    "not": {
-                      "const": "exists"
-                    }
-                  }
-                }
-              },
-              "then": {
-                "required": [
-                  "value"
-                ]
-              }
+                "semantics"
+              ]
             },
-            "options": {
-              "type": "object",
-              "maxProperties": 0
+            {
+              "required": [
+                "exclude"
+              ]
             }
-          }
-        },
-        {
-          "type": "object",
-          "required": [
-            "type",
-            "value"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "$ref": "#/$defs/Id"
-            },
-            "type": {
-              "$ref": "#/$defs/ExtensionTypeName"
-            },
-            "value": {},
-            "options": {
-              "type": "object"
-            }
-          }
+          ]
         }
-      ]
-    },
-    "Meta": {
-      "type": "object",
-      "required": [
-        "id",
-        "version"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/RuleSetId"
-        },
-        "version": {
-          "$ref": "#/$defs/SemVer"
-        },
-        "title": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "update_url": {
-          "type": "string",
-          "pattern": "^https://"
-        },
-        "download_url": {
-          "type": "string",
-          "pattern": "^https://"
-        }
+      },
+      "else": {
+        "required": [
+          "semantics",
+          "locators"
+        ]
       }
     }
   }

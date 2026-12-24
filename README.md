@@ -2,7 +2,7 @@
 
 **Web Content Scope (WCS)** is an open, declarative format for describing the meaningful content regions of a web page — such as the title, article body, comments, code blocks, or navigation.
 
-The goal is simple: instead of every translation plugin, reader mode, read-aloud tool, or AI assistant writing its own site-specific scraping rules, they can all share the same WCS rule sets.
+The goal is simple: instead of every translation plugin, reader mode, read-aloud tool, or AI assistant writing its own site-specific scraping rules, they can all share the same WCS Rule Lists.
 
 WCS is not tied to any browser, extension, translation engine, or product. The format is designed for anyone who needs to understand what is on a web page.
 
@@ -18,25 +18,27 @@ Most tools that process web content need to answer the same questions:
 
 Today every tool answers these questions privately, with its own selectors and site rules. WCS makes those answers portable:
 
-- **One rule set, many consumers** — a translation plugin, a reader mode, and an AI summarizer can all read the same rules.
+- **One rule list, many consumers** — a translation plugin, a reader mode, and an AI summarizer can all read the same rules.
 - **Content meaning, not just selectors** — rules say *what* a region is (`article`, `document-title`, `comments`), not only how to find it.
 - **Safe by design** — rules are declarative data. They never execute JavaScript and never ask a tool to click, submit, or fetch anything.
-- **Built for change** — rules describe how to locate content, verify the result, and report when something is missing or ambiguous.
+- **Built for change** — rules describe how to locate content and report when something is missing, inaccessible, or ambiguous.
 
 ## How it works (in plain words)
 
-A WCS Rule List can contain rules for multiple websites in one file:
+A WCS Rule List contains reusable URL matches and rules for one or more websites:
 
 ```text
-RuleList (a subscription file)
-└─ rules[] (Rule Sets — one website or site family each)
-   └─ pages[] (Page Rules — one kind of page, e.g. an article page)
-      ├─ Context (where to look: main document, Shadow DOM, iframe)
-      └─ Scope (a logical content region, e.g. Title, Article, Comments)
-         └─ Locator Group (how to find it, with fallback options)
+RuleList
+├─ meta (identity, version, title, update URLs)
+├─ matches[] (URL match definitions: include / exclude URL patterns)
+└─ rules[] (content regions and page-level exclusion regions)
+   ├─ name, type?, match, enabled, semantics (match rules only)
+   ├─ locators[] (css / xpath, ordered fallback)
+   ├─ exclude[]? (optional subregions inside matched elements to skip)
+   └─ context[]? (optional Shadow DOM / iframe entry chain)
 ```
 
-When a consumer opens a page, it matches the page URL against the Page Rules, finds each Scope using its Locators, validates the result, and reports a status such as `matched`, `partial`, `not-found`, or `invalid`. The consumer then decides what to do with each region — for example, translate `document-title` and `article`, and skip `navigation` and `advertisement`.
+When a consumer opens a page, it selects the most specific matching `match`, evaluates the rules that reference it, finds each content region using its Locators, and reports per-rule statuses such as `matched`, `not-found`, `invalid`, `pending`, `unsupported`, or `unavailable`. Rules with `type: exclude` match page-level exclusion regions instead of content; consumers remove include elements equal to or contained by those regions from the final selection, so a local exclude rule can also exclude part of a subscription selection. The consumer then decides what to do with each region — for example, translate `document-title` and `article`, and skip `navigation` and `advertisement`.
 
 ## What is in this repository
 

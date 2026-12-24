@@ -1,11 +1,11 @@
 import type { Page } from 'playwright'
-import type { EvaluationResult, ScopeSelection, RuleList } from '../src/index.ts'
+import type { EvaluationResult, RuleList } from '../src/index.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { build } from 'vite'
-import { createStressRule, SCENARIOS, SELECTION } from './rules.ts'
+import { createStressRule, SCENARIOS } from './rules.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const packageRoot = path.resolve(here, '..')
@@ -13,31 +13,23 @@ const bundleDir = path.join(packageRoot, 'node_modules/.tmp/wcs-bench-bundle')
 const bundlePath = path.join(bundleDir, 'wcs-core.iife.js')
 
 interface ScenarioResult {
-  scope_id: string
+  name: string
   status: string
-  matched_node_count: number
-  winning_locator_ids: string[]
-}
-
-interface ProcessingResult {
-  scope_id: string
-  nodeCount: number
-  sample: Array<{ tag: string, id: string, className: string, text: string }>
+  matched_count: number
+  matched_locator?: string
 }
 
 interface MeasureResult {
   times: number[]
   elementCount: number
-  rule_list_valid: boolean
-  page_rule_results: Array<{ page_rule_id: string, status: string, selected: boolean }>
-  scope_results: ScenarioResult[]
-  processing: ProcessingResult[]
+  valid: boolean
+  match_id?: string
+  results: ScenarioResult[]
   diagnostics: string[]
 }
 
 interface MeasureInput {
   rule: RuleList
-  selection: ScopeSelection
   iterations: number
 }
 
@@ -52,7 +44,7 @@ async function bundleCore(): Promise<void> {
       lib: {
         entry: path.join(packageRoot, 'src/index.ts'),
         formats: ['iife'],
-        name: 'WCSCore',
+        name: 'WcsCore',
         fileName: () => 'wcs-core.iife.js',
       },
       minify: false,
@@ -78,16 +70,15 @@ function summarize(times: number[]) {
   }
 }
 
-async function measureOnPage(page: Page, { rule, selection, iterations }: MeasureInput): Promise<MeasureResult> {
-  return page.evaluate(({ rule, selection, iterations }) => {
-    const W = (window as unknown as { WCSCore?: typeof import('../src/index.ts') }).WCSCore
+async function measureOnPage(page: Page, { rule, iterations }: MeasureInput): Promise<MeasureResult> {
+  return page.evaluate(({ rule, iterations }) => {
+    const W = (window as unknown as { WcsCore?: typeof import('../src/index.ts') }).WcsCore
     if (!W) {
-      throw new Error('WCSCore global is missing')
+      throw new Error('WcsCore global is missing')
     }
     const run = () => W.evaluatePage(rule, {
       url: location.href,
       document,
-      selection,
     })
 
     for (let i = 0; i < 3; i++) {
@@ -102,40 +93,21 @@ async function measureOnPage(page: Page, { rule, selection, iterations }: Measur
     }
 
     const result = lastResult!
-    const scope_results = result.scope_results.map(item => ({
-      scope_id: item.scope_id,
+    const results = result.results.map(item => ({
+      name: item.name,
       status: item.status,
-      matched_node_count: item.matched_node_count,
-      winning_locator_ids: item.winning_locator_ids ?? [],
+      matched_count: item.matched_count,
+      ...(item.matched_locator !== undefined ? { matched_locator: item.matched_locator } : {}),
     }))
-    const processing = result.processing_scopes.map((scope_id) => {
-      const elements = result.elements_by_scope.get(scope_id) ?? []
-      return {
-        scope_id,
-        nodeCount: elements.length,
-        sample: elements.slice(0, 3).map(element => ({
-          tag: element.tagName.toLowerCase(),
-          id: element.id,
-          className: String(element.className).slice(0, 80),
-          text: (element.textContent ?? '').trim().slice(0, 60),
-        })),
-      }
-    })
-
     return {
       times,
       elementCount: document.querySelectorAll('*').length,
-      rule_list_valid: result.rule_list_valid,
-      page_rule_results: result.page_rule_results.map(item => ({
-        page_rule_id: item.page_rule_id,
-        status: item.status,
-        selected: item.selected,
-      })),
-      scope_results,
-      processing,
+      valid: result.valid,
+      ...(result.match_id !== undefined ? { match_id: result.match_id } : {}),
+      results,
       diagnostics: result.diagnostics.map(item => item.code),
     }
-  }, { rule, selection, iterations })
+  }, { rule, iterations })
 }
 
 async function main(): Promise<void> {
@@ -161,16 +133,8 @@ async function main(): Promise<void> {
       }
       await page.addScriptTag({ content: bundleSource })
 
-      const normal = await measureOnPage(page, {
-        rule: scenario.rule,
-        selection: SELECTION,
-        iterations: 20,
-      })
-      const stress = await measureOnPage(page, {
-        rule: stressRule,
-        selection: { semantic: ['main-content', 'article', 'comments'], overlap_policy: 'per-scope' },
-        iterations: 5,
-      })
+      const normal = await measureOnPage(page, { rule: scenario.rule, iterations: 20 })
+      const stress = await measureOnPage(page, { rule: stressRule, iterations: 5 })
 
       const record = {
         scenario: scenario.name,
@@ -180,15 +144,14 @@ async function main(): Promise<void> {
         elementCount: normal.elementCount,
         normal: {
           timing: summarize(normal.times),
-          rule_list_valid: normal.rule_list_valid,
-          page_rule_results: normal.page_rule_results,
-          scope_results: normal.scope_results,
-          processing: normal.processing,
+          valid: normal.valid,
+          match_id: normal.match_id,
+          results: normal.results,
           diagnostics: normal.diagnostics,
         },
         stress: {
           timing: summarize(stress.times),
-          scope_results: stress.scope_results,
+          results: stress.results,
           diagnostics: stress.diagnostics,
         },
       }
@@ -198,10 +161,9 @@ async function main(): Promise<void> {
       console.log(`url: ${scenario.url}`)
       console.log(`elements: ${record.elementCount}`)
       console.log(`normal: median ${record.normal.timing.medianMs}ms, p95 ${record.normal.timing.p95Ms}ms, max ${record.normal.timing.maxMs}ms`)
-      console.log(`normal statuses: ${record.normal.scope_results.map(item => `${item.scope_id}:${item.status}(${item.matched_node_count})`).join(', ')}`)
-      console.log(`normal selected: ${record.normal.processing.map(item => `${item.scope_id}:${item.nodeCount}`).join(', ')}`)
+      console.log(`normal results: ${record.normal.results.map(item => `${item.name}:${item.status}(${item.matched_count})`).join(', ')}`)
       console.log(`stress: median ${record.stress.timing.medianMs}ms, p95 ${record.stress.timing.p95Ms}ms, max ${record.stress.timing.maxMs}ms`)
-      console.log(`stress statuses: ${record.stress.scope_results.map(item => `${item.scope_id}:${item.status}(${item.matched_node_count})`).join(', ')}`)
+      console.log(`stress results: ${record.stress.results.map(item => `${item.name}:${item.status}(${item.matched_count})`).join(', ')}`)
       if (record.normal.diagnostics.length > 0) {
         console.log(`normal diagnostics: ${record.normal.diagnostics.join(', ')}`)
       }
@@ -213,10 +175,10 @@ async function main(): Promise<void> {
         thresholdFailed = true
         console.log(`THRESHOLD FAILED: stress median ${record.stress.timing.medianMs}ms > ${thresholds.stressMedianMs}ms`)
       }
-      const selectedAllMatched = record.normal.scope_results.every(item => item.status === 'matched')
-      if (!record.normal.rule_list_valid || !selectedAllMatched || record.normal.diagnostics.length > 0) {
+      const allMatched = record.normal.results.length > 0 && record.normal.results.every(item => item.status === 'matched')
+      if (!record.normal.valid || !record.normal.match_id || !allMatched || record.normal.diagnostics.length > 0) {
         thresholdFailed = true
-        console.log('CORRECTNESS FAILED: expected rule_list_valid and all normal scopes matched with no diagnostics')
+        console.log('CORRECTNESS FAILED: expected valid document, match_id, and all normal rules matched with no diagnostics')
       }
     }
     catch (error) {

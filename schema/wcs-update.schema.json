@@ -2,13 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/lete114/web-content-scope/main/schema/wcs-update.schema.json",
   "title": "WCS Update Metadata",
-  "description": "Schema for wcs-update/1.0 update metadata used by update_url.",
+  "description": "Schema for wcs-update/1.0 update metadata used by meta.update_url.",
   "type": "object",
   "required": [
     "format",
-    "id",
-    "version",
-    "download_url",
+    "meta",
     "sha256"
   ],
   "additionalProperties": false,
@@ -16,28 +14,52 @@
     "format": {
       "const": "wcs-update/1.0"
     },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
-    },
-    "version": {
-      "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
-    },
-    "download_url": {
-      "type": "string",
-      "pattern": "^https://"
+    "meta": {
+      "$ref": "#/$defs/Meta"
     },
     "sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
-    },
-    "updated": {
+    }
+  },
+  "$defs": {
+    "Id": {
       "type": "string",
-      "format": "date-time"
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
     },
-    "notes": {
-      "type": "string"
+    "SemVer": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "Meta": {
+      "type": "object",
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "version": {
+          "$ref": "#/$defs/SemVer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "update_url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "download_url": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
     }
   }
 }

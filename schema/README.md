@@ -4,17 +4,20 @@ JSON Schema Draft 2020-12 definitions for the `1.0-draft` core specification in 
 
 | File | Purpose |
 |---|---|
-| `wcs.schema.json` | Validates WCS Rule Lists (`RuleList`: `format`, `meta`, `rules`) |
+| `wcs.schema.json` | Validates WCS Rule Lists (`format`, `meta`, `matches`, `rules`) |
 | `wcs-update.schema.json` | Validates `wcs-update/1.0` update metadata used by `meta.update_url` |
-| `wcs-result.schema.json` | Validates the serializable `EvaluationResult` (without runtime `elements_by_scope`) |
+| `wcs-result.schema.json` | Validates the serializable `EvaluationResult` (without runtime `elements_by_rule`) |
 
 Notes:
 
 - Standard fields use `snake_case`.
-- A Rule List contains a metadata object (`meta`) and a non-empty `rules` array. Each element of `rules` is a Rule Set for one website or site family, and contains a non-empty `pages` array of Page Rules.
+- `wcs.schema.json` supports only `css` and `xpath` Locators; `attribute`, `text`, `role`, and extension Locator types are not part of the core.
+- URL Pattern objects support six components: `protocol`, `hostname`, `port`, `pathname`, `search`, `hash`.
 - `$id` uses the repository raw URL `https://raw.githubusercontent.com/lete114/web-content-scope/main/schema/...`.
-- JSON Schema only validates object structure and field formats. Cross-object constraints (unique IDs, valid references, single-root Context Tree, acyclic Scope Tree, `min <= max`) are validated by consumers according to the specification.
-- `elements_by_scope` (DOM element references) is runtime-only and is not part of `wcs-result.schema.json`; use `serializeEvaluationResult()` from the official library before serialization.
+- JSON Schema only validates object structure and field formats, including the conditional fields of `type: "match"` versus `type: "exclude"` rules. Cross-object constraints (unique `match.id`, unique `rule.name` within a match, valid `rule.match` references) are validated by consumers according to the specification.
+- `wcs-result.schema.json` allows an optional `RuleResult.type`; match results MUST omit it, and page-level exclude rules set it to `"exclude"`.
+- `meta.update_url`, `meta.download_url`, and update metadata URLs accept `http://` and `https://`; transport and trust policy is left to consumers.
+- `elements_by_rule` and `excluded_by_rule` (DOM element references) are runtime-only and are not part of `wcs-result.schema.json`; use `serializeEvaluationResult()` from the official library before serialization.
 - Validate examples with `ajv-cli` and `ajv-formats`:
 
 ```bash

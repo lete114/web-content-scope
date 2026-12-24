@@ -1,11 +1,6 @@
-import type { PageRule, ScopeSelection, UrlPattern, RuleList } from '../src/index.ts'
+import type { Locator, Match, Rule, RuleList, UrlPattern } from '../src/index.ts'
 
-export const SELECTION: ScopeSelection = {
-  semantic: ['document-title', 'main-content', 'article'],
-  overlap_policy: 'outermost',
-}
-
-function doc(ruleSetId: string, pageRule: PageRule): RuleList {
+function doc(match: Match, rules: Rule[]): RuleList {
   return {
     format: 'wcs/1.0-draft',
     meta: {
@@ -13,58 +8,34 @@ function doc(ruleSetId: string, pageRule: PageRule): RuleList {
       version: '1.0.0',
       title: 'WCS Benchmarks',
     },
-    rules: [
-      {
-        id: ruleSetId,
-        version: '1.0.0',
-        pages: [pageRule],
-      },
-    ],
+    matches: [match],
+    rules,
   }
 }
 
 function articleDoc(
-  rule_set_id: string,
-  match: UrlPattern,
-  titleLocators: PageRule['scopes'][number]['groups'][number]['locators'],
-  bodyLocators: PageRule['scopes'][number]['groups'][number]['locators'],
+  match: Match,
+  titleLocators: Locator[],
+  bodyLocators: Locator[],
 ): RuleList {
-  return doc(rule_set_id, {
-    id: 'article-page',
-    match: { url: { include: [match] } },
-    contexts: [{ id: 'main-document', type: 'document', parent: null }],
-    scopes: [
+  const url = match.include[0] as UrlPattern
+  return doc(
+    { id: 'article-page', include: [url], ...(match.exclude ? { exclude: match.exclude } : {}) },
+    [
       {
-        id: 'article-title',
+        name: 'article-title',
+        match: 'article-page',
         semantics: ['document-title'],
-        parent: null,
-        required: true,
-        groups: [
-          {
-            id: 'title',
-            context: 'main-document',
-            required: true,
-            locators: titleLocators,
-            cardinality: { min: 1, max: 1 },
-          },
-        ],
+        locators: titleLocators,
       },
       {
-        id: 'article',
+        name: 'article',
+        match: 'article-page',
         semantics: ['article', 'main-content'],
-        parent: null,
-        required: true,
-        groups: [
-          {
-            id: 'body',
-            context: 'main-document',
-            required: true,
-            locators: bodyLocators,
-          },
-        ],
+        locators: bodyLocators,
       },
     ],
-  })
+  )
 }
 
 export interface Scenario {
@@ -80,15 +51,17 @@ export const SCENARIOS: Scenario[] = [
     url: 'https://en.wikipedia.org/wiki/Web_browser',
     waitFor: '#firstHeading',
     rule: articleDoc(
-      'org.wikimedia.wikipedia',
-      { protocol: 'https', hostname: '*.wikipedia.org', pathname: '/wiki/*' },
+      {
+        id: 'article-page',
+        include: [{ protocol: 'https', hostname: '*.wikipedia.org', pathname: '/wiki/*' }],
+      },
       [
-        { id: 'title-first-heading', type: 'css', value: '#firstHeading' },
-        { id: 'title-mw-first-heading', type: 'css', value: 'h1.mw-first-heading' },
+        { name: 'title-first-heading', type: 'css', value: '#firstHeading' },
+        { name: 'title-mw-first-heading', type: 'css', value: 'h1.mw-first-heading' },
       ],
       [
-        { id: 'body-parser-output', type: 'css', value: '#mw-content-text .mw-parser-output' },
-        { id: 'body-content-text', type: 'css', value: '#mw-content-text' },
+        { name: 'body-parser-output', type: 'css', value: '#mw-content-text .mw-parser-output' },
+        { name: 'body-content-text', type: 'css', value: '#mw-content-text' },
       ],
     ),
   },
@@ -97,15 +70,17 @@ export const SCENARIOS: Scenario[] = [
     url: 'https://en.wikipedia.org/wiki/United_States',
     waitFor: '#firstHeading',
     rule: articleDoc(
-      'org.wikimedia.wikipedia',
-      { protocol: 'https', hostname: '*.wikipedia.org', pathname: '/wiki/*' },
+      {
+        id: 'article-page',
+        include: [{ protocol: 'https', hostname: '*.wikipedia.org', pathname: '/wiki/*' }],
+      },
       [
-        { id: 'title-first-heading', type: 'css', value: '#firstHeading' },
-        { id: 'title-mw-first-heading', type: 'css', value: 'h1.mw-first-heading' },
+        { name: 'title-first-heading', type: 'css', value: '#firstHeading' },
+        { name: 'title-mw-first-heading', type: 'css', value: 'h1.mw-first-heading' },
       ],
       [
-        { id: 'body-parser-output', type: 'css', value: '#mw-content-text .mw-parser-output' },
-        { id: 'body-content-text', type: 'css', value: '#mw-content-text' },
+        { name: 'body-parser-output', type: 'css', value: '#mw-content-text .mw-parser-output' },
+        { name: 'body-content-text', type: 'css', value: '#mw-content-text' },
       ],
     ),
   },
@@ -114,15 +89,17 @@ export const SCENARIOS: Scenario[] = [
     url: 'https://zh.wikipedia.org/wiki/网页浏览器',
     waitFor: '#firstHeading',
     rule: articleDoc(
-      'org.wikimedia.wikipedia',
-      { protocol: 'https', hostname: '*.wikipedia.org', pathname: '/wiki/*' },
+      {
+        id: 'article-page',
+        include: [{ protocol: 'https', hostname: '*.wikipedia.org', pathname: '/wiki/*' }],
+      },
       [
-        { id: 'title-first-heading', type: 'css', value: '#firstHeading' },
-        { id: 'title-mw-first-heading', type: 'css', value: 'h1.mw-first-heading' },
+        { name: 'title-first-heading', type: 'css', value: '#firstHeading' },
+        { name: 'title-mw-first-heading', type: 'css', value: 'h1.mw-first-heading' },
       ],
       [
-        { id: 'body-parser-output', type: 'css', value: '#mw-content-text .mw-parser-output' },
-        { id: 'body-content-text', type: 'css', value: '#mw-content-text' },
+        { name: 'body-parser-output', type: 'css', value: '#mw-content-text .mw-parser-output' },
+        { name: 'body-content-text', type: 'css', value: '#mw-content-text' },
       ],
     ),
   },
@@ -131,10 +108,12 @@ export const SCENARIOS: Scenario[] = [
     url: 'https://developer.mozilla.org/en-US/docs/Web/API/Document',
     waitFor: 'h1',
     rule: articleDoc(
-      'org.mozilla.mdn',
-      { protocol: 'https', hostname: 'developer.mozilla.org', pathname: '/en-US/docs/*' },
-      [{ id: 'title-h1', type: 'css', value: 'h1' }],
-      [{ id: 'body-main-content', type: 'css', value: 'main#content' }],
+      {
+        id: 'article-page',
+        include: [{ protocol: 'https', hostname: 'developer.mozilla.org', pathname: '/en-US/docs/*' }],
+      },
+      [{ name: 'title-h1', type: 'css', value: 'h1' }],
+      [{ name: 'body-main-content', type: 'css', value: 'main#content' }],
     ),
   },
   {
@@ -142,68 +121,38 @@ export const SCENARIOS: Scenario[] = [
     url: 'https://github.com/lete114/chrome-translate',
     waitFor: 'article.markdown-body',
     rule: articleDoc(
-      'com.github.readme',
-      { protocol: 'https', hostname: 'github.com', pathname: '/:owner/:repo' },
-      [{ id: 'title-h1', type: 'css', value: 'h1' }],
-      [{ id: 'body-markdown', type: 'css', value: 'article.markdown-body' }],
+      {
+        id: 'article-page',
+        include: [{ protocol: 'https', hostname: 'github.com', pathname: '/:owner/:repo' }],
+      },
+      [{ name: 'title-h1', type: 'css', value: 'h1' }],
+      [{ name: 'body-markdown', type: 'css', value: 'article.markdown-body' }],
     ),
   },
 ]
 
 export function createStressRule(): RuleList {
-  return doc('org.example.stress', {
-    id: 'stress-page',
-    match: { url: { include: [{ pathname: '/*' }] } },
-    contexts: [{ id: 'main-document', type: 'document', parent: null }],
-    scopes: [
+  return doc(
+    { id: 'stress-page', include: [{ pathname: '/*' }] },
+    [
       {
-        id: 'stress-text',
+        name: 'stress-all-css',
+        match: 'stress-page',
         semantics: ['main-content'],
-        parent: null,
-        required: false,
-        groups: [
-          {
-            id: 'text-scan',
-            context: 'main-document',
-            required: true,
-            locators: [
-              { id: 'text-scan-locator', type: 'text', value: 'the', options: { mode: 'contains', caseSensitive: false } },
-            ],
-          },
-        ],
+        locators: [{ name: 'css-all', type: 'css', value: '*' }],
       },
       {
-        id: 'stress-role',
+        name: 'stress-all-xpath',
+        match: 'stress-page',
         semantics: ['article'],
-        parent: null,
-        required: false,
-        groups: [
-          {
-            id: 'role-scan',
-            context: 'main-document',
-            required: true,
-            locators: [
-              { id: 'role-scan-locator', type: 'role', value: 'heading' },
-            ],
-          },
-        ],
+        locators: [{ name: 'xpath-all', type: 'xpath', value: '//*' }],
       },
       {
-        id: 'stress-attribute',
+        name: 'stress-class-css',
+        match: 'stress-page',
         semantics: ['comments'],
-        parent: null,
-        required: false,
-        groups: [
-          {
-            id: 'attribute-scan',
-            context: 'main-document',
-            required: true,
-            locators: [
-              { id: 'attribute-scan-locator', type: 'attribute', value: { name: 'class', operator: 'exists' } },
-            ],
-          },
-        ],
+        locators: [{ name: 'css-class', type: 'css', value: '[class]' }],
       },
     ],
-  })
+  )
 }

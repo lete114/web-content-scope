@@ -23,15 +23,15 @@ Requires `playwright` (system Chrome headless) and `vite` (temporarily bundles t
 
 Each scenario runs:
 
-- **normal**: the site's rule with the translation semantic selection (`document-title` / `main-content` / `article`, `outermost`), 3 warm-up runs followed by 20 timed runs;
-- **stress**: a synthetic rule that scans all page elements with `text` (contains), `role` (heading), and `attribute` (class exists), 5 timed runs.
+- **normal**: the site's RuleList (`article-title` and `article` rules), 3 warm-up runs followed by 20 timed runs;
+- **stress**: a synthetic RuleList that scans all page elements with CSS (`*`, `[class]`) and XPath (`//*`), 5 timed runs.
 
 ## Output and thresholds
 
-- The console prints latency (min / median / p95 / max), DOM element count, Scope statuses, and selected node counts for each scenario.
+- The console prints latency (min / median / p95 / max), DOM element count, match id, rule statuses/counts, and diagnostics for each scenario.
 - Full results are written to `benchmarks/last-results.json` (local generated file, not committed).
 - Default thresholds: normal median <= 10 ms, stress median <= 100 ms; override with `WCS_BENCH_NORMAL_MS` / `WCS_BENCH_STRESS_MS`.
-- The script exits non-zero if any scenario has `rule_list_valid: false`, not all Scopes `matched`, any diagnostics, or exceeds a threshold.
+- The script exits non-zero if any scenario has `valid: false`, no `match_id`, not all normal rules `matched`, any diagnostics, or exceeds a threshold.
 
 ## Notes
 

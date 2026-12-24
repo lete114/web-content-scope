@@ -1,10 +1,14 @@
-import type { ContextAdapter, Context, Diagnostic, FrameContextResolution, PageRule, ShadowContextResolution } from './types.js'
-import type { DomRoot, LocatorCache } from './locators.js'
-import { diag } from './validate.js'
-import { resolveGroup } from './locators.js'
+import type { ContextResolutionStatus } from './constants.js'
+import type { ContextAdapter, ContextStep, Diagnostic, FrameContextResolution, ShadowContextResolution } from './types.js'
+import type { DomRoot } from './locators.js'
+import { CONTEXT_RESOLUTION_STATUS, CONTEXT_TYPE, DIAGNOSTIC_CODE, DOM_ROOT_KIND, RULE_STATUS } from './constants.js'
+import { diag } from './diagnostic.js'
+import { resolveLocatorList } from './locators.js'
 
-export interface ContextResult {
-  status: 'resolved' | 'not-found' | 'invalid' | 'unsupported' | 'unavailable' | 'pending'
+export type ContextChainStatus = ContextResolutionStatus | typeof RULE_STATUS.notFound | typeof RULE_STATUS.invalid
+
+export interface ContextResolution {
+  status: ContextChainStatus
   roots: DomRoot[]
   diagnostics: Diagnostic[]
 }
@@ -17,26 +21,30 @@ interface ChildRootResolution {
 }
 
 function defaultShadowResolution(host: Element): ShadowContextResolution {
-  return host.shadowRoot ? { status: 'resolved', root: host.shadowRoot } : { status: 'pending' }
+  return host.shadowRoot
+    ? { status: CONTEXT_RESOLUTION_STATUS.resolved, root: host.shadowRoot }
+    : { status: CONTEXT_RESOLUTION_STATUS.pending }
 }
 
 function defaultFrameResolution(host: Element): FrameContextResolution {
   const frameDocument = (host as HTMLIFrameElement).contentDocument
-  return frameDocument ? { status: 'resolved', document: frameDocument } : { status: 'unavailable' }
+  return frameDocument
+    ? { status: CONTEXT_RESOLUTION_STATUS.resolved, document: frameDocument }
+    : { status: CONTEXT_RESOLUTION_STATUS.unavailable }
 }
 
-function resolveShadowRoots(hosts: Element[], adapter?: ContextAdapter): ChildRootResolution {
+function enterShadow(hosts: Element[], adapter?: ContextAdapter): ChildRootResolution {
   const resolution: ChildRootResolution = { roots: [], unavailable: false, pending: false, unsupported: false }
   for (const host of hosts) {
     const result = adapter?.resolveShadow?.(host) ?? defaultShadowResolution(host)
-    if (result.status === 'resolved' && result.root) {
-      resolution.roots.push({ kind: 'shadow', document: host.ownerDocument, rootNode: result.root })
+    if (result.status === CONTEXT_RESOLUTION_STATUS.resolved && result.root) {
+      resolution.roots.push({ kind: DOM_ROOT_KIND.shadow, document: host.ownerDocument, rootNode: result.root })
       continue
     }
-    if (result.status === 'unavailable') {
+    if (result.status === CONTEXT_RESOLUTION_STATUS.unavailable) {
       resolution.unavailable = true
     }
-    else if (result.status === 'unsupported') {
+    else if (result.status === CONTEXT_RESOLUTION_STATUS.unsupported) {
       resolution.unsupported = true
     }
     else {
@@ -46,18 +54,18 @@ function resolveShadowRoots(hosts: Element[], adapter?: ContextAdapter): ChildRo
   return resolution
 }
 
-function resolveFrameRoots(hosts: Element[], adapter?: ContextAdapter): ChildRootResolution {
+function enterFrame(hosts: Element[], adapter?: ContextAdapter): ChildRootResolution {
   const resolution: ChildRootResolution = { roots: [], unavailable: false, pending: false, unsupported: false }
   for (const host of hosts) {
     const result = adapter?.resolveFrame?.(host) ?? defaultFrameResolution(host)
-    if (result.status === 'resolved' && result.document) {
-      resolution.roots.push({ kind: 'frame', document: result.document, rootNode: result.document })
+    if (result.status === CONTEXT_RESOLUTION_STATUS.resolved && result.document) {
+      resolution.roots.push({ kind: DOM_ROOT_KIND.frame, document: result.document, rootNode: result.document })
       continue
     }
-    if (result.status === 'unavailable') {
+    if (result.status === CONTEXT_RESOLUTION_STATUS.unavailable) {
       resolution.unavailable = true
     }
-    else if (result.status === 'unsupported') {
+    else if (result.status === CONTEXT_RESOLUTION_STATUS.unsupported) {
       resolution.unsupported = true
     }
     else {
@@ -67,110 +75,48 @@ function resolveFrameRoots(hosts: Element[], adapter?: ContextAdapter): ChildRoo
   return resolution
 }
 
-function childRootsFor(context: Context, hosts: Element[], adapter?: ContextAdapter): ChildRootResolution {
-  if (context.type === 'shadow') {
-    return resolveShadowRoots(hosts, adapter)
+function applyStep(step: ContextStep, roots: DomRoot[], adapter?: ContextAdapter): ContextResolution {
+  const find = resolveLocatorList(step.find, roots)
+  if (find.status === RULE_STATUS.notFound) {
+    return { status: RULE_STATUS.notFound, roots: [], diagnostics: [diag(DIAGNOSTIC_CODE.contextNotFound)] }
   }
-  if (context.type === 'frame') {
-    return resolveFrameRoots(hosts, adapter)
+  if (find.status === RULE_STATUS.invalid) {
+    const diagnostics = find.diagnostics.length > 0
+      ? find.diagnostics
+      : [diag(DIAGNOSTIC_CODE.invalidContext, { message: 'context.find locator is invalid' })]
+    return { status: RULE_STATUS.invalid, roots: [], diagnostics }
   }
-  return { roots: [], unavailable: false, pending: false, unsupported: true }
-}
 
-function entryFailure(id: string, status: ContextResult['status'], diagnostics: Diagnostic[]): ContextResult {
-  const result = [...diagnostics]
-  const codeByStatus: Partial<Record<ContextResult['status'], string>> = {
-    'not-found': 'context-not-found',
-    'unavailable': 'context-unavailable',
-    'unsupported': 'unsupported-context',
-  }
-  const code = codeByStatus[status]
-  if (code) {
-    result.push(diag(code, { object_id: id }))
-  }
-  return { status, roots: [], diagnostics: result }
-}
+  const resolution = step.type === CONTEXT_TYPE.shadow
+    ? enterShadow(find.nodes, adapter)
+    : enterFrame(find.nodes, adapter)
 
-function childContextResult(id: string, resolution: ChildRootResolution, diagnostics: Diagnostic[]): ContextResult {
   if (resolution.roots.length > 0) {
-    return { status: 'resolved', roots: resolution.roots, diagnostics }
+    return { status: CONTEXT_RESOLUTION_STATUS.resolved, roots: resolution.roots, diagnostics: [] }
   }
   if (resolution.unsupported) {
-    return entryFailure(id, 'unsupported', diagnostics)
+    return { status: CONTEXT_RESOLUTION_STATUS.unsupported, roots: [], diagnostics: [] }
   }
   if (resolution.unavailable) {
-    return entryFailure(id, 'unavailable', diagnostics)
+    return { status: CONTEXT_RESOLUTION_STATUS.unavailable, roots: [], diagnostics: [diag(DIAGNOSTIC_CODE.contextUnavailable)] }
   }
   if (resolution.pending) {
-    return { status: 'pending', roots: [], diagnostics }
+    return { status: CONTEXT_RESOLUTION_STATUS.pending, roots: [], diagnostics: [] }
   }
-  return entryFailure(id, 'not-found', diagnostics)
+  return { status: RULE_STATUS.notFound, roots: [], diagnostics: [diag(DIAGNOSTIC_CODE.contextNotFound)] }
 }
 
-export function resolveContexts(
-  pageRule: PageRule,
-  mainRoot: DomRoot,
-  adapter: ContextAdapter | undefined,
-  cache: LocatorCache,
-): Map<string, ContextResult> {
-  const definitions = pageRule.contexts ?? []
-  const byId = new Map(definitions.map(context => [context.id, context]))
-  const results = new Map<string, ContextResult>()
-
-  const resolve = (id: string, stack = new Set<string>()): ContextResult => {
-    const cached = results.get(id)
-    if (cached) {
-      return cached
-    }
-    const definition = byId.get(id)
-    if (!definition) {
-      const result: ContextResult = { status: 'not-found', roots: [], diagnostics: [] }
-      results.set(id, result)
-      return result
-    }
-    if (definition.parent == null) {
-      const result: ContextResult = { status: 'resolved', roots: [mainRoot], diagnostics: [] }
-      results.set(id, result)
-      return result
-    }
-    if (stack.has(id)) {
-      const result: ContextResult = { status: 'invalid', roots: [], diagnostics: [diag('cycle-detected')] }
-      results.set(id, result)
-      return result
-    }
-    stack.add(id)
-    const parent = resolve(definition.parent, stack)
-    if (parent.status !== 'resolved') {
-      const result: ContextResult = { status: parent.status, roots: [], diagnostics: [...parent.diagnostics] }
-      results.set(id, result)
-      return result
-    }
-    if (!definition.entry) {
-      const result = entryFailure(id, 'not-found', [])
-      results.set(id, result)
-      return result
-    }
-
-    const entry = resolveGroup(
-      { locators: definition.entry.locators, cardinality: definition.entry.cardinality, exclude: definition.entry.exclude },
-      parent,
-      null,
-      cache,
-    )
-    if (entry.status !== 'matched') {
-      const result = entryFailure(id, entry.status, entry.diagnostics)
-      results.set(id, result)
-      return result
-    }
-
-    const roots = childRootsFor(definition, entry.matchedNodes, adapter)
-    const result = childContextResult(id, roots, entry.diagnostics)
-    results.set(id, result)
-    return result
+export function resolveContextChain(steps: ContextStep[] | undefined, mainRoot: DomRoot, adapter?: ContextAdapter): ContextResolution {
+  let roots = [mainRoot]
+  if (!steps || steps.length === 0) {
+    return { status: CONTEXT_RESOLUTION_STATUS.resolved, roots, diagnostics: [] }
   }
-
-  for (const context of definitions) {
-    resolve(context.id)
+  for (const step of steps) {
+    const result = applyStep(step, roots, adapter)
+    if (result.status !== CONTEXT_RESOLUTION_STATUS.resolved) {
+      return result
+    }
+    roots = result.roots
   }
-  return results
+  return { status: CONTEXT_RESOLUTION_STATUS.resolved, roots, diagnostics: [] }
 }

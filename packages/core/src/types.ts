@@ -1,280 +1,167 @@
+import type {
+  ContextResolutionStatus,
+  ContextType,
+  DiagnosticCode,
+  DiagnosticSeverity,
+  LocatorType,
+  RuleStatus,
+  UpdateFormat,
+} from './constants.js'
+
 /**
- * A WCS Rule List: a versioned list of Rule Sets plus list metadata.
- * See `spec/WCS-1.0.md` section 3.1.
+ * A WCS RuleList: document metadata, URL match definitions, and content rules.
  */
 export interface RuleList {
   /** Format identifier, e.g. `"wcs/1.0-draft"`. */
   format: string
-  /** Rule List metadata: identity, version, description, and optional update URLs. */
+  /** RuleList metadata: identity, version, description, and optional update URLs. */
   meta: RuleListMeta
-  /** Rule Sets in this list; must be non-empty and have unique IDs. */
-  rules: RuleSet[]
+  /** Reusable URL match definitions; must be non-empty and have unique IDs. */
+  matches: Match[]
+  /** Content rules; each rule references a match by ID. */
+  rules: Rule[]
 }
 
-/**
- * List-level metadata for a WCS Rule List.
- * See `spec/WCS-1.0.md` section 3.1.
- */
+/** Metadata shared by RuleList and wcs-update/1.0 update metadata. */
 export interface RuleListMeta {
-  /** Globally stable reverse-domain identifier, e.g. `"org.example.rules"`. */
+  /** Globally stable identifier, e.g. `"org.example.rules"`. */
   id: string
-  /** SemVer 2.0.0 version of this Rule List. */
+  /** SemVer 2.0.0 version of this RuleList. */
   version: string
   title?: string
   description?: string
-  /** Optional HTTPS URL returning `wcs-update/1.0` update metadata. */
+  /** Optional HTTP(S) URL returning `wcs-update/1.0` update metadata. */
   update_url?: string
-  /** Optional HTTPS URL returning the latest full Rule List. */
+  /** Optional HTTP(S) URL returning the latest full RuleList. */
   download_url?: string
 }
 
-/**
- * Update metadata returned by `meta.update_url` (`wcs-update/1.0`).
- * See `spec/WCS-1.0.md` section 10.3.
- */
-export interface UpdateMetadata {
-  /** Must be `"wcs-update/1.0"`. */
-  format: string
-  /** Rule List identifier; must match the installed `meta.id`. */
+/** URL match definition referenced by content rules. */
+export interface Match {
+  /** Unique match identifier within the RuleList. */
   id: string
-  /** SemVer 2.0.0 version of the available Rule List. */
-  version: string
-  /** HTTPS URL returning the full Rule List. */
-  download_url: string
-  /** 64 lowercase hex characters: SHA-256 of the raw Rule List bytes. */
-  sha256: string
-  /** Optional RFC 3339 publication date-time. */
-  updated?: string
-  /** Optional human-readable release notes. */
-  notes?: string
+  /** Non-empty URL pattern list; matching any one includes the URL. */
+  include: UrlPattern[]
+  /** Optional URL pattern list; matching any one rejects the URL. */
+  exclude?: UrlPattern[]
 }
 
-/**
- * A collection of Page Rules for one website or site family.
- * See `spec/WCS-1.0.md` section 3.2.
- */
-export interface RuleSet {
-  /** Globally stable reverse-domain identifier, unique within the Rule List. */
-  id: string
-  /** SemVer 2.0.0 version of the Rule Set. */
-  version: string
-  title?: string
-  description?: string
-  /** Page Rules in this Rule Set; must be non-empty. */
-  pages: PageRule[]
-}
-
-/**
- * Describes one page type and owns its Context tree and Scope tree.
- * See `spec/WCS-1.0.md` section 3.3.
- */
-export interface PageRule {
-  /** Unique within the Rule Set. */
-  id: string
-  /** Higher priority wins when multiple Page Rules match; default `0`. */
-  priority?: number
-  /** Disabled rules do not participate in matching; default `true`. */
-  enabled?: boolean
-  /** URL matching conditions. */
-  match: UrlMatch
-  /** Contexts belonging to this Page Rule; exactly one `document` root. */
-  contexts: Context[]
-  /** Scopes belonging to this Page Rule; must be non-empty. */
-  scopes: Scope[]
-}
-
-/** URL include/exclude conditions for a Page Rule. */
-export interface UrlMatch {
-  url: {
-    /** Non-empty list of URL patterns; matching any one passes. */
-    include: UrlPattern[]
-    /** Optional list of URL patterns; matching any one rejects. */
-    exclude?: UrlPattern[]
-  }
-}
-
-/**
- * A WHATWG URL Pattern component object.
- * Omitted components default to `*`, which ignores query strings and fragments.
- */
+/** Supported URL Pattern components (six fields). */
 export interface UrlPattern {
   protocol?: string
-  username?: string
-  password?: string
   hostname?: string
   port?: string
   pathname?: string
   search?: string
   hash?: string
-  base_url?: string
 }
 
-/**
- * A browsing context in which Locators are evaluated.
- * See `spec/WCS-1.0.md` section 6.
- */
-export interface Context {
-  /** Unique within the Page Rule. */
-  id: string
-  /** Core: `"document"`, `"shadow"`, `"frame"`; or a namespaced extension type. */
-  type: string
-  /** Parent Context ID, or `null` for the single `document` root. */
-  parent: string | null
-  /** Entry locator group; required for non-root Contexts, forbidden for the root. */
-  entry?: ContextEntry
-}
-
-/** Locators that find the boundary (shadow host or iframe) of a child Context in its parent. */
-export interface ContextEntry {
+/** Fields shared by match and page-level exclude rules. */
+export interface RuleBase {
+  /** Stable rule identifier; unique within its match. */
+  name: string
+  /** Referenced match.id. */
+  match: string
+  /** Defaults to true; false skips the rule during evaluation. */
+  enabled?: boolean
+  /** Ordered fallback locators; first non-empty result wins. */
   locators: Locator[]
-  cardinality?: Cardinality
-  exclude?: Locator[]
+  /** Optional Shadow DOM / iframe context chain, outer to inner. */
+  context?: ContextStep[]
 }
 
-/**
- * A logical content region on a page.
- * See `spec/WCS-1.0.md` section 3.5.
- */
-export interface Scope {
-  /** Unique within the Rule Set. */
-  id: string
-  /** Semantic labels such as `"article"`, `"document-title"`, or `"org.example:diff"`. */
+/** A content region rule. `type` omitted or `"match"` preserves content-region semantics. */
+export interface MatchRule extends RuleBase {
+  type?: 'match'
+  /** Non-empty semantic labels describing the content region. */
   semantics: string[]
-  /** Parent Scope ID within this Page Rule for logical nesting, or `null`. */
-  parent?: string | null
-  /** Whether this Scope is required for Page Rule success; default `false`. */
-  required?: boolean
-  /** Locator groups forming the parts of this Scope; must be non-empty. */
-  groups: LocatorGroup[]
-}
-
-/**
- * One part of a Scope, located in a single Context with ordered Locator fallback.
- * See `spec/WCS-1.0.md` section 3.6.
- */
-export interface LocatorGroup {
-  /** Unique within its Scope. */
-  id: string
-  /** Context ID within the same Page Rule. */
-  context: string
-  /** Whether this Group is required for Scope success; default `true`. */
-  required?: boolean
-  /** Ordered fallback Locators; must be non-empty. */
-  locators: Locator[]
-  /** Explicit match-count constraints; overrides semantic defaults. */
-  cardinality?: Cardinality
-  /** Locators whose matched nodes and subtrees are removed before validation. */
+  /** Optional locators for elements to skip inside matched rule elements. */
   exclude?: Locator[]
 }
 
-/** Allowed match count range for a Locator Group. */
-export interface Cardinality {
-  min?: number
-  max?: number
+/** A page-level exclusion rule. Matched elements are removed by consumers from the final selection. */
+export interface ExcludeRule extends RuleBase {
+  type: 'exclude'
+  semantics?: never
+  exclude?: never
 }
 
-/**
- * A single portable locating strategy.
- * See `spec/WCS-1.0.md` section 3.7 and section 7.
- */
+/** A rule in a RuleList: content-region match or page-level exclude. */
+export type Rule = MatchRule | ExcludeRule
+
+/** A single portable locating strategy. */
 export interface Locator {
-  /** Recommended unique ID within its Group, used in result provenance. */
-  id?: string
-  /** Core type (`css`, `xpath`, `text`, `role`, `attribute`) or namespaced extension type. */
-  type: string
-  /** Type-specific input value. */
-  value: unknown
-  /** Type-specific options. */
+  /** Optional readable identifier used in results/diagnostics. */
+  name?: string
+  /** Supported core types: `"css"` or `"xpath"`. */
+  type: LocatorType
+  /** CSS selector or XPath 1.0 expression. */
+  value: string
+  /** Reserved; no core options are defined for css/xpath. */
   options?: Record<string, unknown>
 }
 
-export type DiagnosticSeverity = 'error' | 'warning' | 'info'
+/** One step in a context chain: locate a host in the parent context and enter it. */
+export interface ContextStep {
+  /** `"shadow"` enters a Shadow Root; `"frame"` enters an iframe document. */
+  type: ContextType
+  /** Ordered locator fallback used to find the host element(s) in the parent context. */
+  find: Locator[]
+}
+
+/** Update metadata returned by `meta.update_url` (`wcs-update/1.0`). */
+export interface UpdateMetadata {
+  format: UpdateFormat
+  meta: RuleListMeta
+  /** 64 lowercase hex characters: SHA-256 of the raw RuleList bytes. */
+  sha256: string
+}
 
 /** A machine-readable diagnostic emitted during validation or evaluation. */
 export interface Diagnostic {
-  /** Stable machine-readable code, e.g. `"cardinality-exceeded"`. */
-  code: string
+  /** Stable machine-readable code, e.g. `"match-conflict"`. */
+  code: DiagnosticCode | (string & {})
   severity?: DiagnosticSeverity
   /** Human-readable message; not for machine branching. */
   message?: string
-  /** Related object ID, when applicable. */
-  object_id?: string
-  /** Rule List path, when applicable. */
+  /** Dot/bracket path to the source field, e.g. `rules[1].locators[0]`. */
   path?: string
 }
 
-export type ScopeStatus = 'matched' | 'partial' | 'not-found' | 'invalid' | 'pending' | 'unsupported' | 'unavailable' | 'not-evaluated'
-
-export type PageRuleStatus = 'not-applicable' | 'matched' | 'partial' | 'invalid' | 'pending' | 'unsupported' | 'unavailable'
-
-/** Result for one Scope. */
-export interface ScopeResult {
-  scope_id: string
-  status: ScopeStatus
-  /** Number of matched elements after deduplication; `0` for failed/pending/not-evaluated scopes. */
-  matched_node_count: number
-  /** IDs (or indices) of the winning Locators, when matched. */
-  winning_locator_ids?: string[]
-  diagnostics?: Diagnostic[]
-}
-
-/** Result for one effective Page Rule. */
-export interface PageRuleResult {
-  /** Rule Set that owns the effective Page Rule. */
-  rule_set_id: string
-  page_rule_id: string
-  status: PageRuleStatus
-  /** Always `true` for entries in `EvaluationResult.page_rule_results`. */
-  selected: boolean
-  scopes: ScopeResult[]
-  diagnostics?: Diagnostic[]
-}
-
-/**
- * Result of evaluating a page with a Rule List.
- * Contains runtime DOM references in `elements_by_scope`; use
- * `serializeEvaluationResult()` for a JSON-serializable result.
- */
-export interface EvaluationResult {
-  rule_list_valid: boolean
-  rule_list_id: string
-  rule_list_version: string
-  /** Rule Set of the effective Page Rule, when one is selected. */
-  rule_set_id?: string
-  rule_set_version?: string
-  /** Optional provenance set by the consumer when known. */
-  source?: 'builtin' | 'subscription' | 'local'
-  page_rule_results: PageRuleResult[]
-  /** Top-level summary of all evaluated Scopes. */
-  scope_results: ScopeResult[]
-  /** Scope IDs that still have nodes after selection and overlap handling, in selection order. */
-  processing_scopes: string[]
-  /** Runtime-only map from Scope ID to matched DOM elements. */
-  elements_by_scope: Map<string, Element[]>
+/** Result for one rule. */
+export interface RuleResult {
+  name: string
+  /** Present as `"exclude"` for page-level exclude rules; MUST be omitted for match rules. */
+  type?: 'exclude'
+  status: RuleStatus
+  /** Number of matched elements after deduplication. */
+  matched_count: number
+  /** Readable identifier of the winning locator (name or value). */
+  matched_locator?: string
   diagnostics: Diagnostic[]
 }
 
-/** JSON-serializable result shape (runtime `elements_by_scope` removed). */
-export type SerializedEvaluationResult = Omit<EvaluationResult, 'elements_by_scope'>
-
-export type OverlapPolicy = 'per-scope' | 'outermost' | 'innermost' | 'priority'
-
-/** Consumer-side selection of Scopes and overlap handling. */
-export interface ScopeSelection {
-  /** Select Scopes by exact semantic name. */
-  semantic?: string[]
-  /** Select Scopes by exact Scope ID (`RuleSetID#ScopeID` or local ID). */
-  scope_ids?: string[]
-  /** Scopes to exclude; takes precedence over include. */
-  exclude?: {
-    semantic?: string[]
-    scope_ids?: string[]
-  }
-  /** How to handle overlapping nodes; default `"per-scope"`. */
-  overlap_policy?: OverlapPolicy
+/**
+ * Result of evaluating a RuleList against a page.
+ * Runtime DOM references live in `elements_by_rule`; use
+ * `serializeEvaluationResult()` for a JSON-serializable result.
+ */
+export interface EvaluationResult {
+  valid: boolean
+  id: string
+  version: string
+  /** Effective match id, omitted when no match applies or on conflict. */
+  match_id?: string
+  results: RuleResult[]
+  /** Runtime-only map from rule name to matched DOM elements. */
+  elements_by_rule: Map<string, Element[]>
+  /** Runtime-only map from rule name to excluded DOM elements inside matched elements. */
+  excluded_by_rule: Map<string, Element[]>
+  diagnostics: Diagnostic[]
 }
 
-export type ContextResolutionStatus = 'resolved' | 'pending' | 'unavailable' | 'unsupported'
+/** JSON-serializable result shape (runtime DOM maps removed). */
+export type SerializedEvaluationResult = Omit<EvaluationResult, 'elements_by_rule' | 'excluded_by_rule'>
 
 export interface ShadowContextResolution {
   status: ContextResolutionStatus
@@ -297,12 +184,10 @@ export interface ContextAdapter {
 
 /** Options for `evaluatePage()`. */
 export interface EvaluateOptions {
-  /** Page URL used for Page Rule matching. */
+  /** Page URL used for URL match selection. */
   url: string
   /** Page DOM document to evaluate. */
   document: Document
-  /** Consumer selection; when omitted, all Scopes are evaluated. */
-  selection?: ScopeSelection
   /** Optional environment hooks for shadow/frame boundary resolution. */
   contextAdapter?: ContextAdapter
 }

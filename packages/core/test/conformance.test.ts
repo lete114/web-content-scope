@@ -1,11 +1,11 @@
-import type { RuleList, ScopeSelection } from '../src/types'
+import type { RuleList } from '../src/types'
 import validationSuite from '../../../conformance/01-validation.json'
 import urlMatchingSuite from '../../../conformance/02-url-matching.json'
 import contextSuite from '../../../conformance/03-context.json'
 import locatorsSuite from '../../../conformance/04-locators.json'
 import statusSuite from '../../../conformance/05-status.json'
-import selectionSuite from '../../../conformance/06-selection.json'
-import updateSuite from '../../../conformance/07-update-metadata.json'
+import updateSuite from '../../../conformance/06-update-metadata.json'
+import ruleTypeSuite from '../../../conformance/07-rule-type.json'
 import { describe, expect, it } from 'vitest'
 import {
   evaluatePage,
@@ -25,15 +25,21 @@ interface VectorInput {
   rule_list?: RuleList
   update_metadata?: unknown
   page?: PageFixture
-  selection?: ScopeSelection
 }
 
 interface VectorExpect {
-  rule_list_valid?: boolean
+  valid?: boolean
   update_metadata_valid?: boolean
-  page_rule_results?: Array<{ page_rule_id: string, status: string, selected: boolean }>
-  scope_results?: Array<{ scope_id: string, status: string, matched_node_count: number, winning_locator_ids?: string[] }>
-  processing_scopes?: string[]
+  match_id?: string | null
+  results?: Array<{
+    name: string
+    type?: string | null
+    status: string
+    matched_count: number
+    matched_locator?: string
+  }>
+  elements_counts?: Record<string, number>
+  excluded_counts?: Record<string, number>
   diagnostics?: { contains?: string[], excludes?: string[] }
 }
 
@@ -56,8 +62,8 @@ const suites = [
   contextSuite,
   locatorsSuite,
   statusSuite,
-  selectionSuite,
   updateSuite,
+  ruleTypeSuite,
 ] as unknown as Suite[]
 
 function attachShadowFixtures(document: Document, shadowRoots: PageFixture['shadowRoots'], shadowInfo: Map<Element, { closed: boolean, root: ShadowRoot | null }>): void {
@@ -129,7 +135,10 @@ function buildFixture(pageFixture: PageFixture) {
   return { document, contextAdapter }
 }
 
-function collectCodes(result: { diagnostics?: Array<{ code?: string }>, page_rule_results?: Array<{ diagnostics?: Array<{ code?: string }>, scopes?: Array<{ diagnostics?: Array<{ code?: string }> }> }> }): Set<string> {
+function collectCodes(result: {
+  diagnostics?: Array<{ code?: string }>
+  results?: Array<{ diagnostics?: Array<{ code?: string }> }>
+}): Set<string> {
   const codes = new Set<string>()
   const visit = (diags: Array<{ code?: string }> | undefined): void => {
     for (const item of diags ?? []) {
@@ -139,74 +148,76 @@ function collectCodes(result: { diagnostics?: Array<{ code?: string }>, page_rul
     }
   }
   visit(result.diagnostics)
-  for (const pageRule of result.page_rule_results ?? []) {
-    visit(pageRule.diagnostics)
-    for (const scope of pageRule.scopes ?? []) {
-      visit(scope.diagnostics)
-    }
+  for (const rule of result.results ?? []) {
+    visit(rule.diagnostics)
   }
   return codes
-}
-
-function compareObject(expected: Record<string, unknown>, actual: Record<string, unknown> | undefined, keys: string[]): string[] {
-  const errors: string[] = []
-  for (const key of keys) {
-    if (!(key in expected)) {
-      continue
-    }
-    const a = JSON.stringify(actual?.[key])
-    const b = JSON.stringify(expected[key])
-    if (a !== b) {
-      errors.push(`${key}: expected ${b}, got ${a}`)
-    }
-  }
-  return errors
 }
 
 function compareResult(vector: Vector, result: Record<string, any>): string[] {
   const errors: string[] = []
   const expect = vector.expect ?? {}
 
-  if ('rule_list_valid' in expect && result.rule_list_valid !== expect.rule_list_valid) {
-    errors.push(`rule_list_valid: expected ${expect.rule_list_valid}, got ${result.rule_list_valid}`)
+  if ('valid' in expect && result.valid !== expect.valid) {
+    errors.push(`valid: expected ${expect.valid}, got ${result.valid}`)
   }
   if ('update_metadata_valid' in expect && result.update_metadata_valid !== expect.update_metadata_valid) {
     errors.push(`update_metadata_valid: expected ${expect.update_metadata_valid}, got ${result.update_metadata_valid}`)
   }
-
-  if (Array.isArray(expect.page_rule_results)) {
-    const actual = result.page_rule_results ?? []
-    if (actual.length !== expect.page_rule_results.length) {
-      errors.push(`page_rule_results length: expected ${expect.page_rule_results.length}, got ${actual.length}`)
+  if ('match_id' in expect) {
+    const actual = result.match_id ?? null
+    if (actual !== expect.match_id) {
+      errors.push(`match_id: expected ${expect.match_id}, got ${actual}`)
+    }
+  }
+  if (Array.isArray(expect.results)) {
+    const actual: Array<Record<string, any>> = result.results ?? []
+    if (actual.length !== expect.results.length) {
+      errors.push(`results length: expected ${expect.results.length}, got ${actual.length}`)
     }
     else {
-      for (let i = 0; i < expect.page_rule_results.length; i++) {
-        errors.push(...compareObject(expect.page_rule_results[i] as unknown as Record<string, unknown>, actual[i], ['page_rule_id', 'status', 'selected']).map(error => `page_rule_results[${i}].${error}`))
+      for (let i = 0; i < expect.results.length; i++) {
+        const exp = expect.results[i]!
+        const act = actual[i]!
+        if (act.name !== exp.name) {
+          errors.push(`results[${i}].name: expected ${exp.name}, got ${act.name}`)
+        }
+        if ('type' in exp) {
+          const actualType = act.type ?? null
+          if (actualType !== exp.type) {
+            errors.push(`results[${i}].type: expected ${exp.type}, got ${actualType}`)
+          }
+        }
+        if (act.status !== exp.status) {
+          errors.push(`results[${i}].status: expected ${exp.status}, got ${act.status}`)
+        }
+        if (act.matched_count !== exp.matched_count) {
+          errors.push(`results[${i}].matched_count: expected ${exp.matched_count}, got ${act.matched_count}`)
+        }
+        if ('matched_locator' in exp && act.matched_locator !== exp.matched_locator) {
+          errors.push(`results[${i}].matched_locator: expected ${exp.matched_locator}, got ${act.matched_locator}`)
+        }
       }
     }
   }
-
-  if (Array.isArray(expect.scope_results)) {
-    const actual: Array<Record<string, unknown>> = result.scope_results ?? []
-    const byId = new Map(actual.map(item => [item.scope_id, item]))
-    for (const exp of expect.scope_results) {
-      const act = byId.get(exp.scope_id)
-      if (!act) {
-        errors.push(`scope_results missing scope_id ${exp.scope_id}`)
-        continue
+  if (expect.elements_counts) {
+    const elements: Map<string, Element[]> = result.elements_by_rule ?? new Map()
+    for (const [name, expectedCount] of Object.entries(expect.elements_counts)) {
+      const actualCount = elements.get(name)?.length ?? 0
+      if (actualCount !== expectedCount) {
+        errors.push(`elements_counts[${name}]: expected ${expectedCount}, got ${actualCount}`)
       }
-      errors.push(...compareObject(exp as unknown as Record<string, unknown>, act, ['status', 'matched_node_count', 'winning_locator_ids']).map(error => `scope_results[${exp.scope_id}].${error}`))
     }
   }
-
-  if (Array.isArray(expect.processing_scopes)) {
-    const a = JSON.stringify(result.processing_scopes ?? [])
-    const b = JSON.stringify(expect.processing_scopes)
-    if (a !== b) {
-      errors.push(`processing_scopes: expected ${b}, got ${a}`)
+  if (expect.excluded_counts) {
+    const excluded: Map<string, Element[]> = result.excluded_by_rule ?? new Map()
+    for (const [name, expectedCount] of Object.entries(expect.excluded_counts)) {
+      const actualCount = excluded.get(name)?.length ?? 0
+      if (actualCount !== expectedCount) {
+        errors.push(`excluded_counts[${name}]: expected ${expectedCount}, got ${actualCount}`)
+      }
     }
   }
-
   if (expect.diagnostics) {
     const codes = collectCodes(result)
     for (const code of expect.diagnostics.contains ?? []) {
@@ -226,22 +237,21 @@ function compareResult(vector: Vector, result: Record<string, any>): string[] {
 
 async function runVector(vector: Vector): Promise<Record<string, any>> {
   const input = vector.input ?? {}
+  if ('update_metadata' in input) {
+    const res = validateUpdateMetadata(input.update_metadata)
+    return { update_metadata_valid: res.valid, diagnostics: res.diagnostics }
+  }
   if (input.rule_list && input.page) {
     const { document, contextAdapter } = buildFixture(input.page)
     return evaluatePage(input.rule_list, {
       url: input.page.url,
       document,
-      selection: input.selection,
       contextAdapter,
     })
   }
   if (input.rule_list) {
     const res = validateRuleList(input.rule_list)
-    return { rule_list_valid: res.valid, diagnostics: res.diagnostics }
-  }
-  if ('update_metadata' in input) {
-    const res = validateUpdateMetadata(input.update_metadata)
-    return { update_metadata_valid: res.valid, diagnostics: res.diagnostics }
+    return { valid: res.valid, diagnostics: res.diagnostics }
   }
   return { diagnostics: [{ code: 'invalid-vector', severity: 'error' }] }
 }
@@ -258,7 +268,7 @@ describe('wcs core conformance', () => {
     })
   }
 
-  it('serializeEvaluationResult removes runtime-only elements_by_scope', () => {
+  it('serializeEvaluationResult removes runtime-only elements_by_rule', () => {
     const ruleList: RuleList = {
       format: 'wcs/1.0-draft',
       meta: {
@@ -266,46 +276,76 @@ describe('wcs core conformance', () => {
         version: '1.0.0',
         title: 'Example Rule List',
       },
+      matches: [
+        {
+          id: 'example',
+          include: [{ protocol: 'https', hostname: 'example.org', pathname: '/*' }],
+        },
+      ],
       rules: [
         {
-          id: 'org.example.test',
-          version: '1.0.0',
-          pages: [
-            {
-              id: 'page',
-              match: { url: { include: [{ pathname: '/*' }] } },
-              contexts: [{ id: 'doc', type: 'document', parent: null }],
-              scopes: [
-                {
-                  id: 'main',
-                  semantics: ['main-content'],
-                  required: true,
-                  groups: [
-                    {
-                      id: 'g',
-                      context: 'doc',
-                      required: true,
-                      locators: [{ id: 'l', type: 'css', value: 'main' }],
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
+          name: 'main',
+          match: 'example',
+          semantics: ['main-content'],
+          locators: [{ name: 'main-css', type: 'css', value: 'main' }],
         },
       ],
     }
     const pageDocument = parseDocument('<!doctype html><html><body><main>Hello</main></body></html>')
     const result = evaluatePage(ruleList, { url: 'https://example.org/', document: pageDocument })
-    expect(result.elements_by_scope).toBeInstanceOf(Map)
+    expect(result.valid).toBe(true)
+    expect(result.match_id).toBe('example')
+    expect(result.elements_by_rule).toBeInstanceOf(Map)
+    expect(result.elements_by_rule.get('main')).toEqual([pageDocument.querySelector('main')])
+    expect(result.excluded_by_rule).toBeInstanceOf(Map)
 
     const serialized = serializeEvaluationResult(result)
-    expect('elements_by_scope' in serialized).toBe(false)
-    expect(serialized.rule_list_valid).toBe(true)
-    expect(serialized.rule_list_id).toBe('org.example.rules')
-    expect(serialized.rule_list_version).toBe('1.0.0')
-    expect(serialized.rule_set_id).toBe('org.example.test')
-    expect(serialized.processing_scopes).toEqual(['main'])
-    expect(serialized.scope_results[0]?.scope_id).toBe('main')
+    expect('elements_by_rule' in serialized).toBe(false)
+    expect('excluded_by_rule' in serialized).toBe(false)
+    expect(serialized.valid).toBe(true)
+    expect(serialized.id).toBe('org.example.rules')
+    expect(serialized.results[0]?.name).toBe('main')
+    expect(serialized.results[0]?.status).toBe('matched')
+    expect(serialized.results[0]?.matched_locator).toBe('main-css')
+    expect('type' in (serialized.results[0] ?? {})).toBe(false)
+  })
+
+  it('serializeEvaluationResult preserves type only for exclude rules', () => {
+    const ruleList: RuleList = {
+      format: 'wcs/1.0-draft',
+      meta: {
+        id: 'org.example.rules',
+        version: '1.0.0',
+      },
+      matches: [
+        {
+          id: 'example',
+          include: [{ hostname: 'example.org' }],
+        },
+      ],
+      rules: [
+        {
+          name: 'article',
+          match: 'example',
+          semantics: ['article'],
+          locators: [{ type: 'css', value: 'article' }],
+        },
+        {
+          name: 'sidebar',
+          type: 'exclude',
+          match: 'example',
+          locators: [{ type: 'css', value: 'aside.sidebar' }],
+        },
+      ],
+    }
+    const pageDocument = parseDocument('<!doctype html><html><body><article>Hello</article><aside class="sidebar">Side</aside></body></html>')
+    const result = evaluatePage(ruleList, { url: 'https://example.org/', document: pageDocument })
+    const serialized = serializeEvaluationResult(result)
+    expect(serialized.results[0]?.name).toBe('article')
+    expect('type' in (serialized.results[0] ?? {})).toBe(false)
+    expect(serialized.results[1]?.name).toBe('sidebar')
+    expect(serialized.results[1]?.type).toBe('exclude')
+    expect(result.elements_by_rule.get('sidebar')).toEqual([pageDocument.querySelector('aside.sidebar')])
+    expect(result.excluded_by_rule.get('sidebar')).toEqual([])
   })
 })

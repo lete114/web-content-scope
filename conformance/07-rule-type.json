@@ -1,0 +1,717 @@
+{
+  "format": "wcs-test-vectors/1.0",
+  "suite": "rule-type",
+  "vectors": [
+    {
+      "id": "rule-type-001",
+      "title": "Page-level exclude rule matches an element outside include rules",
+      "spec": [
+        "3.4",
+        "7.5",
+        "8.2"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "article",
+              "match": "example",
+              "semantics": [
+                "article"
+              ],
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "article.post"
+                }
+              ]
+            },
+            {
+              "name": "sidebar",
+              "type": "exclude",
+              "match": "example",
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "aside.sidebar"
+                }
+              ]
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article class=\"post\"><p class=\"body\">Hello</p><aside class=\"ad\">Ad</aside></article><aside class=\"sidebar\">Sidebar</aside></body></html>"
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "article",
+            "type": null,
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "article.post"
+          },
+          {
+            "name": "sidebar",
+            "type": "exclude",
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "aside.sidebar"
+          }
+        ],
+        "elements_counts": {
+          "article": 1,
+          "sidebar": 1
+        },
+        "excluded_counts": {
+          "article": 0,
+          "sidebar": 0
+        },
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "rule-type-002",
+      "title": "RuleList with only exclude rules evaluates page-level exclusions",
+      "spec": [
+        "3.4",
+        "7.5"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "sidebar",
+              "type": "exclude",
+              "match": "example",
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "aside.sidebar"
+                }
+              ]
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article class=\"post\"><p class=\"body\">Hello</p><aside class=\"ad\">Ad</aside></article><aside class=\"sidebar\">Sidebar</aside></body></html>"
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "sidebar",
+            "type": "exclude",
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "aside.sidebar"
+          }
+        ],
+        "elements_counts": {
+          "sidebar": 1
+        },
+        "excluded_counts": {
+          "sidebar": 0
+        },
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "rule-type-003",
+      "title": "Exclude rule matches elements both inside and outside include regions",
+      "spec": [
+        "7.5"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "article",
+              "match": "example",
+              "semantics": [
+                "article"
+              ],
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "article.post"
+                }
+              ]
+            },
+            {
+              "name": "excluded-regions",
+              "type": "exclude",
+              "match": "example",
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "article.post .ad, aside.sidebar"
+                }
+              ]
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article class=\"post\"><p class=\"body\">Hello</p><aside class=\"ad\">Ad</aside></article><aside class=\"sidebar\">Sidebar</aside></body></html>"
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "article",
+            "type": null,
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "article.post"
+          },
+          {
+            "name": "excluded-regions",
+            "type": "exclude",
+            "status": "matched",
+            "matched_count": 2,
+            "matched_locator": "article.post .ad, aside.sidebar"
+          }
+        ],
+        "elements_counts": {
+          "article": 1,
+          "excluded-regions": 2
+        },
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "rule-type-004",
+      "title": "Exclude rule reports not-found with type exclude",
+      "spec": [
+        "7.5",
+        "8.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "missing",
+              "type": "exclude",
+              "match": "example",
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "aside.missing"
+                }
+              ]
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article class=\"post\"><p class=\"body\">Hello</p><aside class=\"ad\">Ad</aside></article><aside class=\"sidebar\">Sidebar</aside></body></html>"
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "missing",
+            "type": "exclude",
+            "status": "not-found",
+            "matched_count": 0
+          }
+        ],
+        "elements_counts": {
+          "missing": 0
+        },
+        "excluded_counts": {
+          "missing": 0
+        },
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "rule-type-005",
+      "title": "Invalid exclude locator reports invalid with type exclude",
+      "spec": [
+        "7.5",
+        "8.1"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "broken",
+              "type": "exclude",
+              "match": "example",
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "[["
+                }
+              ]
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article class=\"post\"><p class=\"body\">Hello</p><aside class=\"ad\">Ad</aside></article><aside class=\"sidebar\">Sidebar</aside></body></html>"
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "broken",
+            "type": "exclude",
+            "status": "invalid",
+            "matched_count": 0
+          }
+        ],
+        "diagnostics": {
+          "contains": [
+            "invalid-locator"
+          ],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "rule-type-006",
+      "title": "Exclude rule supports context chain",
+      "spec": [
+        "6",
+        "7.5"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "sidebar",
+              "type": "exclude",
+              "match": "example",
+              "context": [
+                {
+                  "type": "shadow",
+                  "find": [
+                    {
+                      "type": "css",
+                      "value": "#sidebar-host"
+                    }
+                  ]
+                }
+              ],
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "aside.sidebar"
+                }
+              ]
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><div id=\"sidebar-host\" data-wcs-test-id=\"sidebar-host\"></div></body></html>",
+          "shadowRoots": {
+            "sidebar-host": "<aside class=\"sidebar\">Shadow Sidebar</aside>"
+          }
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "sidebar",
+            "type": "exclude",
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "aside.sidebar"
+          }
+        ],
+        "elements_counts": {
+          "sidebar": 1
+        },
+        "excluded_counts": {
+          "sidebar": 0
+        },
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "rule-type-007",
+      "title": "Match rule exclude and page-level exclude remain separate",
+      "spec": [
+        "7.4",
+        "7.5",
+        "8.2"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "article",
+              "match": "example",
+              "semantics": [
+                "article"
+              ],
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "article.post"
+                }
+              ],
+              "exclude": [
+                {
+                  "type": "css",
+                  "value": ".ad"
+                }
+              ]
+            },
+            {
+              "name": "sidebar",
+              "type": "exclude",
+              "match": "example",
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "aside.sidebar"
+                }
+              ]
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article class=\"post\"><p class=\"body\">Hello</p><aside class=\"ad\">Ad</aside></article><aside class=\"sidebar\">Sidebar</aside></body></html>"
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "article",
+            "type": null,
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "article.post"
+          },
+          {
+            "name": "sidebar",
+            "type": "exclude",
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "aside.sidebar"
+          }
+        ],
+        "elements_counts": {
+          "article": 1,
+          "sidebar": 1
+        },
+        "excluded_counts": {
+          "article": 1,
+          "sidebar": 0
+        },
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "rule-type-008",
+      "title": "Explicit type match keeps match result shape",
+      "spec": [
+        "3.4",
+        "8.2"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "article",
+              "match": "example",
+              "semantics": [
+                "article"
+              ],
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "article.post"
+                }
+              ],
+              "type": "match"
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><article class=\"post\"><p class=\"body\">Hello</p><aside class=\"ad\">Ad</aside></article><aside class=\"sidebar\">Sidebar</aside></body></html>"
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "article",
+            "type": null,
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "article.post"
+          }
+        ],
+        "elements_counts": {
+          "article": 1
+        },
+        "diagnostics": {
+          "contains": [],
+          "excludes": []
+        }
+      }
+    },
+    {
+      "id": "rule-type-009",
+      "title": "Exclude rule Context failure keeps type exclude",
+      "spec": [
+        "6.2",
+        "7.5",
+        "8.2"
+      ],
+      "input": {
+        "rule_list": {
+          "format": "wcs/1.0-draft",
+          "meta": {
+            "id": "org.example.rules",
+            "version": "1.0.0",
+            "title": "Example Rule List"
+          },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "name": "sidebar",
+              "type": "exclude",
+              "match": "example",
+              "context": [
+                {
+                  "type": "shadow",
+                  "find": [
+                    {
+                      "type": "css",
+                      "value": "#missing-host"
+                    }
+                  ]
+                }
+              ],
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "aside.sidebar"
+                }
+              ]
+            }
+          ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
+        }
+      },
+      "expect": {
+        "match_id": "example",
+        "results": [
+          {
+            "name": "sidebar",
+            "type": "exclude",
+            "status": "not-found",
+            "matched_count": 0
+          }
+        ],
+        "elements_counts": {
+          "sidebar": 0
+        },
+        "excluded_counts": {
+          "sidebar": 0
+        },
+        "diagnostics": {
+          "contains": [
+            "context-not-found"
+          ],
+          "excludes": []
+        }
+      }
+    }
+  ]
+}

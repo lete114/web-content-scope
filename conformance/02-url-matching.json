@@ -6,14 +6,9 @@
       "id": "url-001",
       "title": "hostname and path wildcard match",
       "spec": [
-        "5.1",
-        "5.4"
+        "5"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -21,71 +16,47 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [
+        "match_id": "example",
+        "results": [
           {
-            "page_rule_id": "page",
+            "name": "main",
             "status": "matched",
-            "selected": true
-          }
-        ],
-        "scope_results": [
-          {
-            "scope_id": "main",
-            "status": "matched",
-            "matched_node_count": 1
+            "matched_count": 1,
+            "matched_locator": "main"
           }
         ],
         "diagnostics": {
@@ -98,14 +69,9 @@
       "id": "url-002",
       "title": "hostname does not match",
       "spec": [
-        "5.1",
-        "5.4"
+        "5"
       ],
       "input": {
-        "page": {
-          "url": "https://other.org/story/123",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -113,60 +79,42 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://other.org/test",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [],
+        "match_id": null,
+        "results": [],
         "diagnostics": {
           "contains": [],
           "excludes": []
@@ -180,10 +128,6 @@
         "5.1"
       ],
       "input": {
-        "page": {
-          "url": "https://news.example.org/story/1",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -191,64 +135,47 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "*.example.org",
+                  "pathname": "/wiki/*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "*.example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://en.example.org/wiki/Test",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [
+        "match_id": "example",
+        "results": [
           {
-            "page_rule_id": "page",
+            "name": "main",
             "status": "matched",
-            "selected": true
+            "matched_count": 1,
+            "matched_locator": "main"
           }
         ],
         "diagnostics": {
@@ -264,10 +191,6 @@
         "5.1"
       ],
       "input": {
-        "page": {
-          "url": "https://github.com/lete114/WCS",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -275,64 +198,47 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/story/:id"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "github.com",
-                          "pathname": "/:owner/:repo"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/story/123",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [
+        "match_id": "example",
+        "results": [
           {
-            "page_rule_id": "page",
+            "name": "main",
             "status": "matched",
-            "selected": true
+            "matched_count": 1,
+            "matched_locator": "main"
           }
         ],
         "diagnostics": {
@@ -345,14 +251,9 @@
       "id": "url-005",
       "title": "Query string and fragment are ignored by default",
       "spec": [
-        "5.1",
-        "5.2"
+        "5.1"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123?utm=1#top",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -360,64 +261,47 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/story/*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/story/123?utm=1#top",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [
+        "match_id": "example",
+        "results": [
           {
-            "page_rule_id": "page",
+            "name": "main",
             "status": "matched",
-            "selected": true
+            "matched_count": 1,
+            "matched_locator": "main"
           }
         ],
         "diagnostics": {
@@ -433,10 +317,6 @@
         "5.1"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123?lang=en",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -444,61 +324,42 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "hostname": "example.org",
+                  "pathname": "/story/*",
+                  "search": "?lang=zh"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*",
-                          "search": "?lang=zh"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/story/123?lang=en",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [],
+        "match_id": null,
+        "results": [],
         "diagnostics": {
           "contains": [],
           "excludes": []
@@ -512,10 +373,6 @@
         "5.1"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123?x=1#comments",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -523,65 +380,47 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "hostname": "example.org",
+                  "pathname": "/story/*",
+                  "hash": "#comments"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*",
-                          "hash": "#comments"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/story/123?x=1#comments",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [
+        "match_id": "example",
+        "results": [
           {
-            "page_rule_id": "page",
+            "name": "main",
             "status": "matched",
-            "selected": true
+            "matched_count": 1,
+            "matched_locator": "main"
           }
         ],
         "diagnostics": {
@@ -597,10 +436,6 @@
         "5.1"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123/settings/privacy",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -608,65 +443,46 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "hostname": "example.org",
+                  "pathname": "/wiki/*"
+                }
+              ],
+              "exclude": [
+                {
+                  "pathname": "/wiki/Special:*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ],
-                      "exclude": [
-                        {
-                          "pathname": "/story/*/settings/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/wiki/Special:RecentChanges",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [],
+        "match_id": null,
+        "results": [],
         "diagnostics": {
           "contains": [],
           "excludes": []
@@ -675,15 +491,11 @@
     },
     {
       "id": "url-009",
-      "title": "Higher priority wins; lower priority reports rule-superseded",
+      "title": "More specific literal hostname wins and lower match is superseded",
       "spec": [
-        "5.4"
+        "5.2"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -691,128 +503,87 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "wild",
+              "include": [
+                {
+                  "hostname": "*.example.org",
+                  "pathname": "/wiki/*"
+                }
+              ]
+            },
+            {
+              "id": "specific",
+              "include": [
+                {
+                  "hostname": "en.example.org",
+                  "pathname": "/wiki/*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "generic",
+              "match": "wild",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "low",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "low-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 0
-                },
+                  "type": "css",
+                  "value": "main"
+                }
+              ]
+            },
+            {
+              "name": "specific-main",
+              "match": "specific",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "high",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "high-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 10
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://en.example.org/wiki/Test",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [
+        "match_id": "specific",
+        "results": [
           {
-            "page_rule_id": "high",
+            "name": "specific-main",
             "status": "matched",
-            "selected": true
+            "matched_count": 1,
+            "matched_locator": "main"
           }
         ],
         "diagnostics": {
           "contains": [
-            "rule-superseded"
+            "match-superseded"
           ],
-          "excludes": []
+          "excludes": [
+            "match-conflict"
+          ]
         }
       }
     },
     {
       "id": "url-010",
-      "title": "Same priority; more specific path wins",
+      "title": "Named path parameter is more specific than wildcard path",
       "spec": [
-        "5.3",
-        "5.4"
+        "5.2"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -820,169 +591,87 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "wild",
+              "include": [
+                {
+                  "hostname": "example.org",
+                  "pathname": "/story/*"
+                }
+              ]
+            },
+            {
+              "id": "named",
+              "include": [
+                {
+                  "hostname": "example.org",
+                  "pathname": "/story/:id"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "generic",
+              "match": "wild",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "wild",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "wild-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 0
-                },
+                  "type": "css",
+                  "value": "main"
+                }
+              ]
+            },
+            {
+              "name": "named-main",
+              "match": "named",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "param",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/:id"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "param-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 0
-                },
-                {
-                  "id": "exact",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/123"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "exact-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 0
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/story/123",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [
+        "match_id": "named",
+        "results": [
           {
-            "page_rule_id": "exact",
+            "name": "named-main",
             "status": "matched",
-            "selected": true
+            "matched_count": 1,
+            "matched_locator": "main"
           }
         ],
         "diagnostics": {
           "contains": [
-            "rule-superseded"
+            "match-superseded"
           ],
-          "excludes": []
+          "excludes": [
+            "match-conflict"
+          ]
         }
       }
     },
     {
       "id": "url-011",
-      "title": "Same priority and specificity; report rule-conflict",
+      "title": "Same specificity match conflict reports diagnostic and no match_id",
       "spec": [
-        "5.4"
+        "5.2"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -990,105 +679,66 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "a",
+              "include": [
+                {
+                  "hostname": "example.org",
+                  "pathname": "/story/*"
+                }
+              ]
+            },
+            {
+              "id": "b",
+              "include": [
+                {
+                  "hostname": "example.org",
+                  "pathname": "/story/*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main-a",
+              "match": "a",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "a",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "a-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 0
-                },
+                  "type": "css",
+                  "value": "main"
+                }
+              ]
+            },
+            {
+              "name": "main-b",
+              "match": "b",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "b",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "b-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 0
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/story/123",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [],
+        "match_id": null,
+        "results": [],
         "diagnostics": {
           "contains": [
-            "rule-conflict"
+            "match-conflict"
           ],
           "excludes": []
         }
@@ -1096,15 +746,11 @@
     },
     {
       "id": "url-012",
-      "title": "Page Rule with enabled: false does not participate",
+      "title": "Disabled rule is omitted from evaluation results",
       "spec": [
-        "5.4"
+        "3.3"
       ],
       "input": {
-        "page": {
-          "url": "https://example.org/story/123",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -1112,60 +758,63 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "pathname": "/*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "article",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "disabled",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "enabled": false
+                  "type": "css",
+                  "value": "main"
+                }
+              ],
+              "enabled": false
+            },
+            {
+              "name": "title",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
+                {
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://example.org/test",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [],
+        "match_id": "example",
+        "results": [
+          {
+            "name": "title",
+            "status": "matched",
+            "matched_count": 1,
+            "matched_locator": "main"
+          }
+        ],
         "diagnostics": {
           "contains": [],
           "excludes": []
@@ -1174,15 +823,11 @@
     },
     {
       "id": "url-013",
-      "title": "URL normalization: case, default port, and dot-segment resolution",
+      "title": "URL normalization handles case, default port and dot segments",
       "spec": [
-        "5.2"
+        "5.3"
       ],
       "input": {
-        "page": {
-          "url": "HTTPS://NEWS.EXAMPLE.ORG:443/a/../story/123",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
         "rule_list": {
           "format": "wcs/1.0-draft",
           "meta": {
@@ -1190,202 +835,53 @@
             "version": "1.0.0",
             "title": "Example Rule List"
           },
+          "matches": [
+            {
+              "id": "example",
+              "include": [
+                {
+                  "protocol": "https",
+                  "hostname": "example.org",
+                  "port": "443",
+                  "pathname": "/story/*"
+                }
+              ]
+            }
+          ],
           "rules": [
             {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
+              "name": "main",
+              "match": "example",
+              "semantics": [
+                "main-content"
+              ],
+              "locators": [
                 {
-                  "id": "page",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "hostname": "news.example.org",
-                          "pathname": "/story/*"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "l"
-                            }
-                          ]
-                        }
-                      ],
-                      "required": true
-                    }
-                  ]
+                  "type": "css",
+                  "value": "main"
                 }
               ]
             }
           ]
+        },
+        "page": {
+          "url": "https://EXAMPLE.ORG:443/a/../story/123",
+          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
         }
       },
       "expect": {
-        "page_rule_results": [
+        "match_id": "example",
+        "results": [
           {
-            "page_rule_id": "page",
+            "name": "main",
             "status": "matched",
-            "selected": true
+            "matched_count": 1,
+            "matched_locator": "main"
           }
         ],
         "diagnostics": {
           "contains": [],
           "excludes": []
-        }
-      }
-    },
-    {
-      "id": "url-014",
-      "title": "Named hostname parameter is more specific than wildcard",
-      "spec": [
-        "5.3",
-        "5.4"
-      ],
-      "input": {
-        "page": {
-          "url": "https://a.example.org/x",
-          "document": "<!doctype html><html><body><main>Hello</main></body></html>"
-        },
-        "rule_list": {
-          "format": "wcs/1.0-draft",
-          "meta": {
-            "id": "org.example.rules",
-            "version": "1.0.0",
-            "title": "Example Rule List"
-          },
-          "rules": [
-            {
-              "id": "org.example.test",
-              "version": "1.0.0",
-              "pages": [
-                {
-                  "id": "page-named",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "protocol": "https",
-                          "hostname": ":sub.example.org",
-                          "pathname": "/x"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "a-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 0
-                },
-                {
-                  "id": "page-wildcard",
-                  "match": {
-                    "url": {
-                      "include": [
-                        {
-                          "protocol": "https",
-                          "hostname": "*.example.org",
-                          "pathname": "/x"
-                        }
-                      ]
-                    }
-                  },
-                  "contexts": [
-                    {
-                      "id": "doc",
-                      "type": "document",
-                      "parent": null
-                    }
-                  ],
-                  "scopes": [
-                    {
-                      "id": "b-main",
-                      "semantics": [
-                        "main-content"
-                      ],
-                      "groups": [
-                        {
-                          "id": "g",
-                          "context": "doc",
-                          "locators": [
-                            {
-                              "type": "css",
-                              "value": "main",
-                              "id": "loc-1"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "priority": 0
-                }
-              ]
-            }
-          ]
-        }
-      },
-      "expect": {
-        "page_rule_results": [
-          {
-            "page_rule_id": "page-named",
-            "status": "matched",
-            "selected": true
-          }
-        ],
-        "diagnostics": {
-          "contains": [
-            "rule-superseded"
-          ],
-          "excludes": [
-            "rule-conflict"
-          ]
         }
       }
     }

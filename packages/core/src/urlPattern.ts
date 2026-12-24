@@ -1,4 +1,5 @@
 import type { UrlPattern } from './types.js'
+import { URL_PATTERN_COMPONENTS } from './constants.js'
 
 /** Minimal compiled URL pattern interface used by the evaluator. */
 export interface UrlPatternLike {
@@ -21,7 +22,7 @@ export function createUrlPattern(pattern: UrlPattern): UrlPatternLike | null {
     const init: Record<string, string> = {}
     for (const [key, value] of Object.entries(pattern)) {
       if (value !== undefined) {
-        init[key === 'base_url' ? 'baseURL' : key] = value
+        init[key] = value
       }
     }
     return new Constructor(init)
@@ -35,6 +36,14 @@ export function createUrlPattern(pattern: UrlPattern): UrlPatternLike | null {
 export function isValidUrlPattern(pattern: unknown): boolean {
   if (!pattern || typeof pattern !== 'object' || Array.isArray(pattern)) {
     return false
+  }
+  for (const key of Object.keys(pattern)) {
+    if (!URL_PATTERN_COMPONENTS.includes(key as typeof URL_PATTERN_COMPONENTS[number])) {
+      return false
+    }
+    if (typeof (pattern as Record<string, unknown>)[key] !== 'string') {
+      return false
+    }
   }
   return createUrlPattern(pattern as UrlPattern) !== null
 }

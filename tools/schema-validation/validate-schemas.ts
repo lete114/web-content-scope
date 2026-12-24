@@ -17,7 +17,7 @@ interface Vector {
     update_metadata?: unknown
   }
   expect?: {
-    rule_list_valid?: boolean
+    valid?: boolean
     update_metadata_valid?: boolean
   }
 }
@@ -55,19 +55,18 @@ for (const file of conformanceFiles) {
   const suite = readJson(path.join(conformanceDir, file)) as Suite
   for (const vector of suite.vectors) {
     const ruleList = vector.input?.rule_list
+    if (ruleList !== undefined && vector.expect?.valid !== false) {
+      checkedRuleLists++
+      if (!validateRuleList(ruleList)) {
+        errors.push(`${file}#${vector.id}: ${formatErrors(validateRuleList.errors)}`)
+      }
+    }
     const updateMetadata = vector.input?.update_metadata
     if (updateMetadata !== undefined && vector.expect?.update_metadata_valid !== false) {
       checkedUpdateMetadata++
       if (!validateUpdate(updateMetadata)) {
         errors.push(`${file}#${vector.id}: ${formatErrors(validateUpdate.errors)}`)
       }
-    }
-    if (ruleList === undefined || vector.expect?.rule_list_valid === false) {
-      continue
-    }
-    checkedRuleLists++
-    if (!validateRuleList(ruleList)) {
-      errors.push(`${file}#${vector.id}: ${formatErrors(validateRuleList.errors)}`)
     }
   }
 }
@@ -86,47 +85,96 @@ else {
 }
 
 const resultSample = {
-  rule_list_valid: true,
-  rule_list_id: 'org.example.rules',
-  rule_list_version: '1.0.0',
-  rule_set_id: 'org.example.test',
-  rule_set_version: '1.0.0',
-  page_rule_results: [
+  valid: true,
+  id: 'org.example.rules',
+  version: '1.0.0',
+  match_id: 'wikipedia',
+  results: [
     {
-      rule_set_id: 'org.example.test',
-      page_rule_id: 'page',
+      name: 'article-title',
       status: 'matched',
-      selected: true,
-      scopes: [
-        {
-          scope_id: 'main',
-          status: 'matched',
-          matched_node_count: 1,
-          winning_locator_ids: ['l'],
-        },
-      ],
+      matched_count: 1,
+      matched_locator: 'first-heading',
+      diagnostics: [],
     },
   ],
-  scope_results: [
-    {
-      scope_id: 'main',
-      status: 'matched',
-      matched_node_count: 1,
-      winning_locator_ids: ['l'],
-    },
-  ],
-  processing_scopes: ['main'],
   diagnostics: [],
 }
 if (!validateResult(resultSample)) {
   errors.push(`result sample: ${formatErrors(validateResult.errors)}`)
 }
 
+const excludeResultSample = {
+  valid: true,
+  id: 'org.example.rules',
+  version: '1.0.0',
+  match_id: 'example',
+  results: [
+    {
+      name: 'sidebar',
+      type: 'exclude',
+      status: 'matched',
+      matched_count: 1,
+      matched_locator: 'aside.sidebar',
+      diagnostics: [],
+    },
+  ],
+  diagnostics: [],
+}
+if (!validateResult(excludeResultSample)) {
+  errors.push(`exclude result sample: ${formatErrors(validateResult.errors)}`)
+}
+
+const schemaMeta = { id: 'org.example.rules', version: '1.0.0' }
+const schemaMatch = { id: 'example', include: [{ hostname: 'example.org' }] }
+const schemaRuleList = (rules: unknown[]) => ({
+  format: 'wcs/1.0-draft',
+  meta: schemaMeta,
+  matches: [schemaMatch],
+  rules,
+})
+const invalidRuleLists = [
+  {
+    label: 'exclude rule with semantics',
+    ruleList: schemaRuleList([
+      { name: 'sidebar', type: 'exclude', match: 'example', semantics: ['sidebar'], locators: [{ type: 'css', value: 'aside' }] },
+    ]),
+  },
+  {
+    label: 'exclude rule with rule.exclude',
+    ruleList: schemaRuleList([
+      { name: 'sidebar', type: 'exclude', match: 'example', locators: [{ type: 'css', value: 'aside' }], exclude: [{ type: 'css', value: '.ad' }] },
+    ]),
+  },
+  {
+    label: 'invalid rule type',
+    ruleList: schemaRuleList([
+      { name: 'main', type: 'include', match: 'example', semantics: ['article'], locators: [{ type: 'css', value: 'main' }] },
+    ]),
+  },
+  {
+    label: 'match rule missing semantics',
+    ruleList: schemaRuleList([
+      { name: 'main', type: 'match', match: 'example', locators: [{ type: 'css', value: 'main' }] },
+    ]),
+  },
+]
+for (const { label, ruleList } of invalidRuleLists) {
+  if (validateRuleList(ruleList)) {
+    errors.push(`negative schema check failed (${label}): expected validation to fail`)
+  }
+}
+
 const updateSample = {
   format: 'wcs-update/1.0',
-  id: 'org.example.rules',
-  version: '1.1.0',
-  download_url: 'https://rules.example.org/latest.json',
+  meta: {
+    id: 'org.example.rules',
+    version: '1.1.0',
+    title: 'Example Rule List',
+    description: 'Rules for example sites',
+    update_url: 'https://rules.example.org/update.json',
+    download_url: 'https://rules.example.org/latest.json',
+  },
   sha256: '0'.repeat(64),
 }
 if (!validateUpdate(updateSample)) {
@@ -141,4 +189,4 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-console.log(`Schema validation passed: ${checkedRuleLists} conformance Rule Lists, ${checkedUpdateMetadata} update metadata vectors, specification example, result sample, update sample.`)
+console.log(`Schema validation passed: ${checkedRuleLists} conformance Rule Lists, ${checkedUpdateMetadata} update metadata vectors, specification example, result sample, exclude result sample, ${invalidRuleLists.length} negative Rule List checks, update sample.`)
